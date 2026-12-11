@@ -1,0 +1,24 @@
+includes:
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+	level: 6
+	paths:
+		- post-colophon-block.php
+	excludePaths:
+		- vendor/
+		- node_modules/ (?)
+		- build/ (?)
+		- tests/ (?)
+	bootstrapFiles:
+		- vendor/autoload.php
+	scanFiles:
+		- post-colophon-block.php
+	parallel:
+		maximumNumberOfProcesses: 1
+		processTimeout: 600.0
+	treatPhpDocTypesAsCertain: false
+	ignoreErrors:
+		-
+			message: '#Constant PCB_[A-Z_]+ not found\.#'
+			reportUnmatched: false

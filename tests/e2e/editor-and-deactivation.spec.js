@@ -1,0 +1,490 @@
+const { test, expect } = require( '@playwright/test' );
+const AxeBuilder = require( '@axe-core/playwright' ).default;
+
+const AXE_TAGS = [ 'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa' ];
+const BLOCK = '.wp-block-post-colophon-block-colophon';
+const PLUGIN_ROW = 'tr[data-plugin="post-colophon-block/post-colophon-block.php"]';
+
+async function loginAs( page, username = 'admin', password = 'password' ) {
+	await page.goto( '/wp-login.php' );
+	const userInput = page.locator( '#user_login' );
+	const passInput = page.locator( '#user_pass' );
+	await userInput.waitFor( { state: 'visible' } );
+	await page.waitForTimeout( 300 );
+	await userInput.fill( username );
+	await passInput.fill( password );
+	await expect( userInput ).toHaveValue( username );
+	await expect( passInput ).toHaveValue( password );
+	await page.locator( '#wp-submit' ).click();
+	await page.waitForURL( /\/wp-admin\// );
+}
+
+async function waitForEditorReady( page ) {
+	const editorCanvas = page.locator( 'iframe[name="editor-canvas"]' );
+	await editorCanvas.waitFor( { state: 'visible', timeout: 20000 } );
+
+	const welcomeDialog = page.getByRole( 'dialog', {
+		name: 'Welcome to the editor',
+	} );
+	await welcomeDialog
+		.waitFor( { state: 'visible', timeout: 4000 } )
+		.catch( () => {} );
+	if ( await welcomeDialog.isVisible().catch( () => false ) ) {
+		await welcomeDialog.getByRole( 'button', { name: 'Close' } ).click();
+		await welcomeDialog.waitFor( { state: 'hidden', timeout: 5000 } );
+	}
+
+	return page.frameLocator( 'iframe[name="editor-canvas"]' );
+}
+
+async function openNewPost( page, title ) {
+	await page.goto( '/wp-admin/post-new.php' );
+	const frame = await waitForEditorReady( page );
+	const titleBox = frame.getByRole( 'textbox', { name: 'Add title' } );
+	await titleBox.click();
+	await titleBox.fill( title );
+	return frame;
+}
+
+async function insertColophonBlock( page ) {
+	const inserterButton = page.locator(
+		'button.editor-document-tools__inserter-toggle'
+	);
+	await inserterButton.click();
+
+	const menu = page.locator( '.block-editor-inserter__menu' );
+	await menu.getByRole( 'searchbox' ).fill( 'colophon' );
+	await menu.getByRole( 'option', { name: 'Post Colophon' } ).click();
+
+	if ( ( await inserterButton.getAttribute( 'aria-pressed' ) ) === 'true' ) {
+		await inserterButton.click();
+	}
+}
+
+async function openBlockSidebar( page ) {
+	const blockTab = page.getByRole( 'tab', { name: 'Block' } );
+	if ( await blockTab.isVisible().catch( () => false ) ) {
+		await blockTab.click();
+	}
+}
+
+async function openPanel( page, title ) {
+	const toggle = page.getByRole( 'button', { name: title, exact: true } );
+	if ( ( await toggle.getAttribute( 'aria-expanded' ) ) !== 'true' ) {
+		await toggle.click();
+	}
+}
+
+async function typeInto( frame, page, name, text ) {
+	const field = frame.getByRole( 'textbox', { name, exact: true } );
+	await field.click();
+	await page.keyboard.type( text );
+}
+
+async function publishCurrentPost( page ) {
+	await page.getByRole( 'button', { name: 'Publish', exact: true } ).click();
+	await page
+		.locator( '.editor-post-publish-panel' )
+		.getByRole( 'button', { name: 'Publish', exact: true } )
+		.click();
+
+	const viewPostLink = page
+		.locator( '.editor-post-publish-panel' )
+		.getByRole( 'link', { name: 'View Post' } );
+	await expect( viewPostLink ).toBeVisible( { timeout: 15000 } );
+	return viewPostLink.getAttribute( 'href' );
+}
+
+async function assertNoBlockRecoveryWarning( frame ) {
+	await expect(
+		frame.getByRole( 'button', { name: 'Attempt recovery' } )
+	).toHaveCount( 0 );
+	await expect(
+		frame.getByText( 'unexpected or invalid content' )
+	).toHaveCount( 0 );
+}
+
+async function setPluginActive( page, active ) {
+	await page.goto( '/wp-admin/plugins.php' );
+	const link = page.locator(
+		`${ PLUGIN_ROW } span.${ active ? 'activate' : 'deactivate' } a`
+	);
+	if ( ( await link.count() ) > 0 ) {
+		await link.click();
+		await expect(
+			page.locator(
+				`${ PLUGIN_ROW } span.${ active ? 'deactivate' : 'activate' } a`
+			)
+		).toBeVisible();
+	}
+}
+
+test.describe( 'Editor round trip, collapsible output, defaults, and deactivation', () => {
+	test.skip(
+		( { browserName } ) => browserName !== 'chromium',
+		'Admin post authoring and plugin deactivation mutate shared DB state; executed on Chromium.'
+	);
+
+	test( 'saves text and media levels, notes, and license, then survives deactivation', async ( {
+		page,
+	} ) => {
+		test.setTimeout( 150 * 1000 );
+		await page.setViewportSize( { width: 1440, height: 900 } );
+		await loginAs( page );
+
+		let publishedUrl = '';
+		try {
+			const frame = await openNewPost( page, 'Colophon round trip' );
+			await insertColophonBlock( page );
+			const block = frame.locator( BLOCK );
+			await expect( block ).toBeVisible();
+			await expect( block.locator( 'h2.pcb-heading' ) ).toHaveText(
+				'How this post was made'
+			);
+
+			await openBlockSidebar( page );
+			await page.getByLabel( 'Text level' ).selectOption( '2' );
+			await expect(
+				page.getByText( 'An AI added to text a human wrote.' )
+			).toBeVisible();
+			await page
+				.getByLabel( 'Images and media level' )
+				.selectOption( '4' );
+			await expect(
+				page.getByText(
+					'An AI wrote it from a basic idea a human brought.'
+				)
+			).toBeVisible();
+
+			await typeInto(
+				frame,
+				page,
+				'Images and media note',
+				'Header image made in Midjourney from my sketch'
+			);
+
+			await typeInto(
+				frame,
+				page,
+				'Tools and sources',
+				'Drafted in iA Writer. Style guide'
+			);
+			for ( let i = 0; i < 'Style guide'.length; i++ ) {
+				await page.keyboard.press( 'Shift+ArrowLeft' );
+			}
+			await page.keyboard.press(
+				process.platform === 'darwin' ? 'Meta+k' : 'Control+k'
+			);
+			const urlInput = page.getByPlaceholder( 'Search or type URL' );
+			await urlInput.waitFor( { state: 'visible', timeout: 5000 } );
+			await urlInput.fill( 'https://example.org/style' );
+			await urlInput.press( 'Enter' );
+
+			await typeInto(
+				frame,
+				page,
+				'Process note',
+				'I wrote the draft and checked every AI suggestion.'
+			);
+
+			await openBlockSidebar( page );
+			await openPanel( page, 'License' );
+			await page
+				.getByRole( 'combobox', { name: 'License', exact: true } )
+				.selectOption( 'cc-by-4.0' );
+			await expect( block.locator( '.pcb-row--license dd' ) ).toHaveText(
+				'CC BY 4.0'
+			);
+
+			publishedUrl = await publishCurrentPost( page );
+
+			await page.reload();
+			await waitForEditorReady( page );
+			await frame
+				.locator( BLOCK )
+				.waitFor( { state: 'visible', timeout: 20000 } );
+			await assertNoBlockRecoveryWarning( frame );
+
+			// Seeded demo markup must also validate in the editor.
+			await page.goto( '/wp-admin/edit.php' );
+			await page
+				.getByRole( 'link', {
+					name: 'Post Colophon Demo',
+					exact: true,
+				} )
+				.click();
+			await waitForEditorReady( page );
+			await frame
+				.locator( BLOCK )
+				.waitFor( { state: 'visible', timeout: 20000 } );
+			await assertNoBlockRecoveryWarning( frame );
+
+			await page.goto( publishedUrl );
+			const section = page.locator( `section${ BLOCK }` );
+			await expect( section ).toBeVisible();
+			await expect( section ).toHaveClass( /\bpcb\b/ );
+			await expect( section ).toHaveAttribute( 'data-ail-text', '2' );
+			await expect( section ).toHaveAttribute( 'data-ail-media', '4' );
+			const labelledBy = await section.getAttribute( 'aria-labelledby' );
+			expect( labelledBy ).toMatch( /^pcb-[a-z0-9]+-heading$/ );
+			await expect( section.locator( `h2#${ labelledBy }` ) ).toHaveText(
+				'How this post was made'
+			);
+
+			await expect( section.locator( 'dl.pcb-list dt' ) ).toHaveText( [
+				'Text',
+				'Images and media',
+				'Tools and sources',
+				'License',
+			] );
+			await expect( section.locator( 'dl.pcb-list dd' ) ).toHaveText( [
+				'AIL 2: Human created, major AI augmentation',
+				'AIL 4: AI created, human basic idea. Header image made in Midjourney from my sketch',
+				'Drafted in iA Writer. Style guide',
+				'CC BY 4.0',
+			] );
+			await expect(
+				section.locator( '.pcb-row--sources a' )
+			).toHaveAttribute( 'href', 'https://example.org/style' );
+			const licenseLink = section.locator( '.pcb-row--license a' );
+			await expect( licenseLink ).toHaveAttribute( 'rel', 'license' );
+			await expect( licenseLink ).toHaveAttribute(
+				'href',
+				'https://creativecommons.org/licenses/by/4.0/'
+			);
+			await expect( section.locator( 'p.pcb-note' ) ).toHaveText(
+				'I wrote the draft and checked every AI suggestion.'
+			);
+			// The credit link is opt-in (WordPress.org guideline 10).
+			await expect( section.locator( '.pcb-scale' ) ).toHaveCount( 0 );
+			await expect(
+				page.locator( 'a[href*="danielmiessler.com"]' )
+			).toHaveCount( 0 );
+
+			await setPluginActive( page, false );
+			await page.goto( publishedUrl );
+			const after = page.locator( `section${ BLOCK }` );
+			await expect( after ).toBeVisible();
+			await expect( after.locator( 'h2' ) ).toHaveText(
+				'How this post was made'
+			);
+			await expect( after.locator( 'dd' ).nth( 0 ) ).toHaveText(
+				'AIL 2: Human created, major AI augmentation'
+			);
+			await expect( after.locator( 'dd' ).nth( 1 ) ).toHaveText(
+				'AIL 4: AI created, human basic idea. Header image made in Midjourney from my sketch'
+			);
+			await expect( after.locator( 'p.pcb-note' ) ).toHaveText(
+				'I wrote the draft and checked every AI suggestion.'
+			);
+			await expect( after.locator( 'a[rel="license"]' ) ).toHaveText(
+				'CC BY 4.0'
+			);
+			await expect(
+				page.locator( 'link[id^="post-colophon-block"]' )
+			).toHaveCount( 0 );
+		} finally {
+			if ( ! page.isClosed() ) {
+				await setPluginActive( page, true );
+			}
+		}
+	} );
+
+	test( 'collapsible colophon saves details/summary without headings, and Start open adds open', async ( {
+		page,
+	} ) => {
+		test.setTimeout( 120 * 1000 );
+		await page.setViewportSize( { width: 1440, height: 900 } );
+		await loginAs( page );
+
+		const frame = await openNewPost( page, 'Collapsible colophon' );
+		await insertColophonBlock( page );
+		const block = frame.locator( BLOCK );
+		await expect( block ).toBeVisible();
+
+		await openBlockSidebar( page );
+		await page.getByLabel( 'Text level' ).selectOption( '3' );
+		await page.getByLabel( 'Images and media level' ).selectOption( '5' );
+		await typeInto( frame, page, 'Process note', 'Outline by me.' );
+
+		await openBlockSidebar( page );
+		await openPanel( page, 'Display' );
+		await expect( page.getByLabel( 'Start open' ) ).toHaveCount( 0 );
+		await page.getByLabel( 'Let readers collapse this' ).check();
+		await expect( page.getByLabel( 'Start open' ) ).toBeVisible();
+		await expect( page.getByLabel( 'Start open' ) ).not.toBeChecked();
+
+		// The editor keeps the body visible so authors can edit it.
+		await expect(
+			block.getByText( 'Readers see this collapsed behind its heading.' )
+		).toBeVisible();
+		await expect(
+			block.getByRole( 'textbox', { name: 'Process note' } )
+		).toBeVisible();
+
+		const publishedUrl = await publishCurrentPost( page );
+		const editUrl = page.url();
+
+		await page.goto( publishedUrl );
+		const wrapper = page.locator( `section${ BLOCK }` );
+		const details = wrapper.locator( 'details.pcb-details' );
+		const summary = details.locator( 'summary.pcb-summary' );
+		await expect( wrapper ).toHaveClass( /pcb--collapsible/ );
+		expect( await details.getAttribute( 'open' ) ).toBeNull();
+		await expect( summary ).toHaveText(
+			'How this post was made · Text AIL 3 · Media AIL 5'
+		);
+		const summaryId = await summary.getAttribute( 'id' );
+		expect( summaryId ).toMatch( /^pcb-[a-z0-9]+-summary$/ );
+		await expect( wrapper ).toHaveAttribute(
+			'aria-labelledby',
+			summaryId
+		);
+		await expect(
+			summary.locator( 'h1, h2, h3, h4, h5, h6' )
+		).toHaveCount( 0 );
+		await expect( wrapper.locator( 'h1, h2, h3, h4, h5, h6' ) ).toHaveCount(
+			0
+		);
+
+		await summary.focus();
+		await page.keyboard.press( 'Enter' );
+		await expect( details ).toHaveAttribute( 'open', '' );
+		await expect( details.locator( 'p.pcb-note' ) ).toBeVisible();
+		await page.keyboard.press( 'Space' );
+		await expect
+			.poll( () => details.evaluate( ( el ) => el.open ) )
+			.toBe( false );
+
+		// Turn on Start open and update the post.
+		await page.goto( editUrl );
+		await waitForEditorReady( page );
+		await frame.locator( BLOCK ).click();
+		await openBlockSidebar( page );
+		await openPanel( page, 'Display' );
+		await page.getByLabel( 'Start open' ).check();
+		await page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', { name: /^(Save|Update)$/ } )
+			.click();
+		await expect( page.getByText( 'Post updated.' ).first() ).toBeVisible(
+			{ timeout: 15000 }
+		);
+
+		await page.goto( publishedUrl );
+		await expect(
+			page.locator( `${ BLOCK } details.pcb-details` )
+		).toHaveAttribute( 'open', '' );
+	} );
+
+	test( 'an untouched block never claims a level and an empty block saves no markup', async ( {
+		page,
+	} ) => {
+		test.setTimeout( 90 * 1000 );
+		await page.setViewportSize( { width: 1440, height: 900 } );
+		await loginAs( page );
+
+		const frame = await openNewPost( page, 'Defaults only colophon' );
+		await insertColophonBlock( page );
+		await expect( frame.locator( BLOCK ) ).toHaveCount( 1 );
+		await openBlockSidebar( page );
+		await expect( page.getByLabel( 'Text level' ) ).toHaveValue( '' );
+		await expect( page.getByLabel( 'Images and media level' ) ).toHaveValue(
+			''
+		);
+		await typeInto( frame, page, 'Process note', 'Written by hand.' );
+
+		// A second, empty block.
+		await insertColophonBlock( page );
+		await expect( frame.locator( BLOCK ) ).toHaveCount( 2 );
+
+		const url = await publishCurrentPost( page );
+		await page.goto( url );
+
+		const blocks = page.locator( BLOCK );
+		await expect( blocks ).toHaveCount( 1 );
+		await expect( blocks ).not.toHaveAttribute( 'data-ail-text', /.*/ );
+		await expect( blocks ).not.toHaveAttribute( 'data-ail-media', /.*/ );
+		await expect( blocks ).not.toContainText( 'AIL' );
+		await expect( blocks.locator( 'dl' ) ).toHaveCount( 0 );
+		await expect( blocks.locator( 'p.pcb-note' ) ).toHaveText(
+			'Written by hand.'
+		);
+	} );
+
+	test( 'an Author without unfiltered_html saves special characters and reloads without block recovery', async ( {
+		page,
+	} ) => {
+		test.setTimeout( 90 * 1000 );
+		await page.setViewportSize( { width: 1440, height: 900 } );
+		await loginAs( page, 'author_e2e', 'password' );
+
+		const frame = await openNewPost( page, 'Author colophon characters' );
+		await insertColophonBlock( page );
+		await openBlockSidebar( page );
+		await page.getByLabel( 'Text level' ).selectOption( '0' );
+		await typeInto(
+			frame,
+			page,
+			'Tools and sources',
+			'Research & Data < v2 > v1'
+		);
+		await typeInto(
+			frame,
+			page,
+			'Process note',
+			'Checked "quotes" & <angle> brackets.'
+		);
+
+		const url = await publishCurrentPost( page );
+		await page.reload();
+		await waitForEditorReady( page );
+		await frame
+			.locator( BLOCK )
+			.waitFor( { state: 'visible', timeout: 20000 } );
+		await assertNoBlockRecoveryWarning( frame );
+
+		await page.goto( url );
+		const block = page.locator( BLOCK );
+		await expect( block.locator( '.pcb-row--sources dd' ) ).toHaveText(
+			'Research & Data < v2 > v1'
+		);
+		// wptexturize curls straight quotes on output; the markup itself is intact.
+		await expect( block.locator( 'p.pcb-note' ) ).toHaveText(
+			'Checked \u201Cquotes\u201D & <angle> brackets.'
+		);
+		await expect( block.locator( '.pcb-row--text dd' ) ).toHaveText(
+			'AIL 0: Human created, no AI involved'
+		);
+	} );
+
+	test( 'passes an axe WCAG 2.2 AA scan inside the editor canvas', async ( {
+		page,
+	} ) => {
+		test.setTimeout( 90 * 1000 );
+		await page.setViewportSize( { width: 1440, height: 900 } );
+		await loginAs( page );
+
+		const frame = await openNewPost( page, 'Editor axe colophon' );
+		await insertColophonBlock( page );
+		const block = frame.locator( BLOCK );
+		await expect( block ).toBeVisible();
+		await openBlockSidebar( page );
+		await page.getByLabel( 'Text level' ).selectOption( '1' );
+		await typeInto( frame, page, 'Process note', 'Checked by me.' );
+
+		const results = await new AxeBuilder( { page } )
+			.include( [ 'iframe[name="editor-canvas"]', BLOCK ] )
+			.withTags( AXE_TAGS )
+			.analyze();
+		expect( results.violations ).toEqual( [] );
+
+		await openPanel( page, 'Display' );
+		await page.getByLabel( 'Let readers collapse this' ).check();
+		const collapsedResults = await new AxeBuilder( { page } )
+			.include( [ 'iframe[name="editor-canvas"]', BLOCK ] )
+			.withTags( AXE_TAGS )
+			.analyze();
+		expect( collapsedResults.violations ).toEqual( [] );
+	} );
+} );
