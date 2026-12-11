@@ -74,7 +74,10 @@ export function getRowLabels() {
 export function getLocaleLabels() {
 	const rows = getRowLabels();
 	const levels = getLevelLabels();
-	return {
+	// Kses strips tag-like text from block attributes for users without
+	// unfiltered_html but keeps it escaped in the markup, which would fail
+	// validation, so angle brackets never enter stored labels.
+	return stripAngleBrackets( {
 		rowText: rows.text,
 		rowMedia: rows.media,
 		rowSources: rows.sources,
@@ -106,7 +109,22 @@ export function getLocaleLabels() {
 			'post-colophon-block'
 		),
 		allRightsReserved: __( 'All rights reserved', 'post-colophon-block' ),
-	};
+	} );
+}
+
+/**
+ * Removes `<` and `>` from every label value.
+ *
+ * @param {Object<string, string>} labels Captured labels.
+ * @return {Object<string, string>} Labels without angle brackets.
+ */
+function stripAngleBrackets( labels ) {
+	return Object.fromEntries(
+		Object.entries( labels ).map( ( [ key, value ] ) => [
+			key,
+			String( value ).replace( /[<>]/g, '' ),
+		] )
+	);
 }
 
 /**

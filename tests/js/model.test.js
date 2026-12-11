@@ -404,3 +404,30 @@ test( 'heading level, instance IDs, and text helpers stay in bounds', async () =
 	);
 	assert.equal( DEFAULT_HEADING, 'How this post was made' );
 } );
+
+test( 'English fallback labels stay fixed because saved markup depends on them', async () => {
+	// Changing any of these strings changes save() output for blocks stored
+	// without labels, so a change here needs a block deprecation.
+	const { DEFAULT_LABELS } = await loadModel();
+	assert.deepEqual( { ...DEFAULT_LABELS }, {
+		rowText: 'Text',
+		rowMedia: 'Images and media',
+		rowSources: 'Tools and sources',
+		rowLicense: 'License',
+		level0: 'Human created, no AI involved',
+		level1: 'Human created, minor AI assistance',
+		level2: 'Human created, major AI augmentation',
+		level3: 'AI created, human full structure',
+		level4: 'AI created, human basic idea',
+		level5: 'AI created, human request',
+		level6: 'AI initiated, no human involvement',
+		hintText: 'Text',
+		hintMedia: 'Media',
+		hintFormat: '%1$s AIL %2$s',
+		levelFormat: 'AIL %1$s: %2$s',
+		levelFormatExpanded: 'AI Influence Level (AIL) %1$s: %2$s',
+		summary: 'Show details',
+		scaleLink: 'About the AI Influence Level scale',
+		allRightsReserved: 'All rights reserved',
+	} );
+} );
