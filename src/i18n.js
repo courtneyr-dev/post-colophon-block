@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { LICENSES, getLicenseDisplay } from './model';
+import { LICENSES } from './model';
 
 /**
  * Returns translated AIL level labels keyed by level.
@@ -65,19 +65,52 @@ export function getRowLabels() {
 }
 
 /**
- * Returns translated prefixes for the collapsed summary hint.
+ * Captures the current locale's strings for the `labels` attribute.
+ * The editor calls this once when a block is inserted; save() only reads the
+ * stored copy, so later locale changes can't alter saved markup.
  *
- * @return {{ text: string, media: string }} Hint prefixes.
+ * @return {Object<string, string>} Labels keyed like DEFAULT_LABELS in model.js.
  */
-export function getHintWords() {
+export function getLocaleLabels() {
+	const rows = getRowLabels();
+	const levels = getLevelLabels();
 	return {
-		text: __( 'Text', 'post-colophon-block' ),
-		media: __( 'Media', 'post-colophon-block' ),
+		rowText: rows.text,
+		rowMedia: rows.media,
+		rowSources: rows.sources,
+		rowLicense: rows.license,
+		level0: levels[ 0 ],
+		level1: levels[ 1 ],
+		level2: levels[ 2 ],
+		level3: levels[ 3 ],
+		level4: levels[ 4 ],
+		level5: levels[ 5 ],
+		level6: levels[ 6 ],
+		/* translators: Prefix for the text level in the collapsed summary, as in "Text AIL 2". */
+		hintText: __( 'Text', 'post-colophon-block' ),
+		/* translators: Prefix for the images and media level in the collapsed summary, as in "Media AIL 4". */
+		hintMedia: __( 'Media', 'post-colophon-block' ),
+		/* translators: Collapsed summary hint. 1: "Text" or "Media", 2: AIL level number from 0 to 6. */
+		hintFormat: __( '%1$s AIL %2$s', 'post-colophon-block' ),
+		/* translators: Level row text after the first use of the acronym. 1: AIL level number from 0 to 6, 2: level name. */
+		levelFormat: __( 'AIL %1$s: %2$s', 'post-colophon-block' ),
+		/* translators: Level row text on first use, spelling out the acronym. 1: AIL level number from 0 to 6, 2: level name. */
+		levelFormatExpanded: __(
+			'AI Influence Level (AIL) %1$s: %2$s',
+			'post-colophon-block'
+		),
+		/* translators: Text of the control that opens a collapsed colophon. */
+		summary: __( 'Show details', 'post-colophon-block' ),
+		scaleLink: __(
+			'About the AI Influence Level scale',
+			'post-colophon-block'
+		),
+		allRightsReserved: __( 'All rights reserved', 'post-colophon-block' ),
 	};
 }
 
 /**
- * Returns translated license option labels. Creative Commons names stay as published.
+ * Returns license option labels for the editor select. Creative Commons names stay as published.
  *
  * @return {Object<string, string>} License labels keyed by license key.
  */
@@ -94,20 +127,4 @@ export function getLicenseLabels() {
 		),
 		custom: __( 'Custom', 'post-colophon-block' ),
 	};
-}
-
-/**
- * Resolves the license display data with a translated label.
- *
- * @param {unknown} license       Raw license key.
- * @param {unknown} licenseCustom Raw custom license text.
- * @return {{ key: string, label: string, url: string } | null} License display data.
- */
-export function getLocalizedLicense( license, licenseCustom ) {
-	const display = getLicenseDisplay( license, licenseCustom );
-	if ( ! display || display.key === 'custom' ) {
-		return display;
-	}
-
-	return { ...display, label: getLicenseLabels()[ display.key ] };
 }

@@ -27,7 +27,7 @@
     },
     "heading": {
       "type": "string",
-      "default": "How this post was made"
+      "default": ""
     },
     "headingLevel": {
       "type": "number",
@@ -107,12 +107,17 @@
     "startOpen": {
       "type": "boolean",
       "default": false
+    },
+    "labels": {
+      "type": "object",
+      "default": {}
     }
   },
   "example": {
     "attributes": {
       "instanceId": "example",
       "hasInitialized": true,
+      "heading": "How this post was made",
       "textLevel": "1",
       "mediaLevel": "4",
       "mediaNote": "Header image made in Midjourney from my pencil sketch.",

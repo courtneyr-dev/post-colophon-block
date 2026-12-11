@@ -4,12 +4,7 @@ import {
 	store as blockEditorStore,
 	useBlockProps,
 } from '@wordpress/block-editor';
-import {
-	PanelBody,
-	SelectControl,
-	TextControl,
-	ToggleControl,
-} from '@wordpress/components';
+import { PanelBody, SelectControl, ToggleControl } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { useEffect } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -17,8 +12,7 @@ import {
 	getLevelLabels,
 	getLevelRules,
 	getLicenseLabels,
-	getLocalizedLicense,
-	getRowLabels,
+	getLocaleLabels,
 } from './i18n';
 import {
 	VALID_HEADING_LEVELS,
@@ -26,7 +20,9 @@ import {
 	VALID_LICENSES,
 	createInstanceId,
 	formatLevelText,
+	getLicenseDisplay,
 	normalizeHeadingLevel,
+	normalizeLabels,
 	normalizeInstanceId,
 	normalizeLevel,
 	normalizeLicense,
@@ -137,6 +133,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		linkScale = false,
 		collapsible = false,
 		startOpen = false,
+		labels,
 	} = attributes;
 
 	const safeTextLevel = normalizeLevel( textLevel );
@@ -145,10 +142,29 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 	const safeHeadingLevel = normalizeHeadingLevel( headingLevel );
 	const levelLabels = getLevelLabels();
 	const levelRules = getLevelRules();
-	const rowLabels = getRowLabels();
 	const licenseLabels = getLicenseLabels();
 	const levelOptions = getLevelOptions( levelLabels );
-	const licenseDisplay = getLocalizedLicense( safeLicense, licenseCustom );
+	// The canvas previews the stored labels so it matches what save() prints.
+	const savedLabels = normalizeLabels( labels );
+	const licenseDisplay = getLicenseDisplay(
+		safeLicense,
+		licenseCustom,
+		savedLabels
+	);
+	const previewTextLevel = formatLevelText(
+		safeTextLevel,
+		savedLabels,
+		true
+	);
+	const previewMediaLevel = formatLevelText(
+		safeMediaLevel,
+		savedLabels,
+		previewTextLevel === ''
+	);
+	const needsLabels =
+		! labels ||
+		typeof labels !== 'object' ||
+		Object.keys( labels ).length === 0;
 
 	const blockProps = useBlockProps( {
 		className: collapsible
@@ -175,7 +191,10 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		[ clientId, instanceId ]
 	);
 
-	// Give each block a unique, stable instance ID exactly once (and again after duplication).
+	// On insert: give the block a unique, stable instance ID (again after
+	// duplication), a translated default heading, and a copy of the current
+	// locale's strings in `labels`. save() reads that copy and never calls
+	// __(), so a later locale change can't invalidate the saved markup.
 	useEffect( () => {
 		const normalized = normalizeInstanceId( instanceId );
 		const needsNewId = ! normalized || hasPrecedingDuplicate;
@@ -184,6 +203,17 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		}
 
 		const patch = { hasInitialized: true };
+		if ( ! hasInitialized ) {
+			if ( heading === '' ) {
+				patch.heading = __(
+					'How this post was made',
+					'post-colophon-block'
+				);
+			}
+			if ( needsLabels ) {
+				patch.labels = getLocaleLabels();
+			}
+		}
 		if ( needsNewId ) {
 			const taken = new Set(
 				otherIdsKey ? otherIdsKey.split( ',' ) : []
@@ -200,6 +230,8 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		hasInitialized,
 		hasPrecedingDuplicate,
 		otherIdsKey,
+		heading,
+		needsLabels,
 		setAttributes,
 	] );
 
@@ -289,10 +321,17 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 									? __( 'Not shown', 'post-colophon-block' )
 									: licenseLabels[ value ],
 						} ) ) }
-						help={ __(
-							'Creative Commons licenses link to their deed page.',
-							'post-colophon-block'
-						) }
+						help={
+							safeLicense === 'custom'
+								? __(
+										'Type the license text in the block.',
+										'post-colophon-block'
+									)
+								: __(
+										'Creative Commons licenses link to their deed page.',
+										'post-colophon-block'
+									)
+						}
 						onChange={ ( next ) =>
 							setAttributes( {
 								license: normalizeLicense( next ),
@@ -301,20 +340,6 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 					/>
-					{ safeLicense === 'custom' && (
-						<TextControl
-							label={ __(
-								'Custom license text',
-								'post-colophon-block'
-							) }
-							value={ licenseCustom }
-							onChange={ ( next ) =>
-								setAttributes( { licenseCustom: next } )
-							}
-							__next40pxDefaultSize
-							__nextHasNoMarginBottom
-						/>
-					) }
 				</PanelBody>
 
 				<PanelBody
@@ -332,14 +357,6 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								level
 							),
 						} ) ) }
-						help={
-							collapsible
-								? __(
-										'When readers can collapse the colophon, the heading text becomes the disclosure label instead of a heading.',
-										'post-colophon-block'
-									)
-								: undefined
-						}
 						onChange={ ( next ) =>
 							setAttributes( {
 								headingLevel: normalizeHeadingLevel( next ),
@@ -403,22 +420,23 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 									'Readers see this open and can collapse it.',
 									'post-colophon-block'
 								)
-							: __(
-									'Readers see this collapsed behind its heading.',
-									'post-colophon-block'
+							: sprintf(
+									/* translators: %s: text of the control that opens the colophon, such as "Show details". */
+									__(
+										'Readers see the heading and a “%s” control that opens the rest.',
+										'post-colophon-block'
+									),
+									savedLabels.summary
 								) }
 					</p>
 				) }
 				<dl className="pcb-list">
 					<div className="pcb-row pcb-row--text">
-						<dt className="pcb-term">{ rowLabels.text }</dt>
+						<dt className="pcb-term">{ savedLabels.rowText }</dt>
 						<dd className="pcb-desc">
-							{ safeTextLevel !== '' ? (
+							{ previewTextLevel !== '' ? (
 								<span className="pcb-level">
-									{ formatLevelText(
-										safeTextLevel,
-										levelLabels
-									) }
+									{ previewTextLevel }
 								</span>
 							) : (
 								<span className="pcb-editor-muted">
@@ -428,14 +446,11 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						</dd>
 					</div>
 					<div className="pcb-row pcb-row--media">
-						<dt className="pcb-term">{ rowLabels.media }</dt>
+						<dt className="pcb-term">{ savedLabels.rowMedia }</dt>
 						<dd className="pcb-desc">
-							{ safeMediaLevel !== '' ? (
+							{ previewMediaLevel !== '' ? (
 								<span className="pcb-level">
-									{ formatLevelText(
-										safeMediaLevel,
-										levelLabels
-									) }
+									{ previewMediaLevel }
 								</span>
 							) : (
 								<span className="pcb-editor-muted">
@@ -462,7 +477,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						</dd>
 					</div>
 					<div className="pcb-row pcb-row--sources">
-						<dt className="pcb-term">{ rowLabels.sources }</dt>
+						<dt className="pcb-term">{ savedLabels.rowSources }</dt>
 						<dd className="pcb-desc">
 							<RichText
 								tagName="span"
@@ -487,11 +502,32 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						</dd>
 					</div>
 					<div className="pcb-row pcb-row--license">
-						<dt className="pcb-term">{ rowLabels.license }</dt>
+						<dt className="pcb-term">{ savedLabels.rowLicense }</dt>
 						<dd className="pcb-desc">
-							{ licenseDisplay ? (
-								licenseDisplay.label
-							) : (
+							{ safeLicense === 'custom' && (
+								<RichText
+									tagName="span"
+									className="pcb-license-custom pcb-editor-field"
+									allowedFormats={ [] }
+									disableLineBreaks
+									value={ licenseCustom }
+									placeholder={ __(
+										'Your license text. Example: Quote freely with a link back.',
+										'post-colophon-block'
+									) }
+									aria-label={ __(
+										'Custom license text',
+										'post-colophon-block'
+									) }
+									onChange={ ( next ) =>
+										setAttributes( { licenseCustom: next } )
+									}
+								/>
+							) }
+							{ safeLicense !== 'custom' &&
+								licenseDisplay &&
+								licenseDisplay.label }
+							{ safeLicense !== 'custom' && ! licenseDisplay && (
 								<span className="pcb-editor-muted">
 									{ __(
 										'Not shown. Choose a license in the License panel.',
@@ -520,10 +556,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					( safeTextLevel !== '' || safeMediaLevel !== '' ) && (
 						<p className="pcb-scale">
 							<span className="pcb-editor-link-preview">
-								{ __(
-									'About the AI Influence Level scale',
-									'post-colophon-block'
-								) }
+								{ savedLabels.scaleLink }
 							</span>
 						</p>
 					) }

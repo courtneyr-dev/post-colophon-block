@@ -26,7 +26,7 @@ A row only appears once you fill it in. An unset level shows nothing: the block 
 
 The block saves plain HTML (a heading and a description list) into the post. There's no settings screen, no database table, and no request to any outside service. If you deactivate the plugin, every sentence of the colophon stays in your posts.
 
-Readers can also get a collapsible version. Turn on **Let readers collapse this** and the colophon sits behind a native `<details>` disclosure whose label repeats the levels, for example "How this post was made · Text AIL 2 · Media AIL 4". It opens and closes with Enter or Space and prints expanded.
+Readers can also get a collapsible version. Turn on **Let readers collapse this** and the heading stays visible while the rows sit behind a native `<details>` disclosure whose label repeats the levels, for example "Show details · Text AIL 2 · Media AIL 4". It opens and closes with Enter or Space and prints expanded, in black text whatever colors you chose.
 
 == Privacy ==
 
@@ -65,7 +65,11 @@ Your colophons stay. The block saves its text as HTML inside the post, so the he
 
 = Can readers collapse it? =
 
-Yes. Turn on **Let readers collapse this** in the **Display** panel. Readers get a native disclosure that works without JavaScript and opens with Enter or Space. Turn on **Start open** to show it open on page load. The editor always shows the colophon open so you can edit it.
+Yes. Turn on **Let readers collapse this** in the **Display** panel. Readers see the heading and a "Show details" control, a native disclosure that works without JavaScript and opens with Enter or Space. Turn on **Start open** to show it open on page load. The editor always shows the colophon open so you can edit it.
+
+= What language does the colophon use? =
+
+The language your editor was in when you inserted the block. The block stores its labels, such as "Text" and "Show details", in the block itself, so changing the site language later doesn't change colophons you already published and doesn't break them in the editor. The first level row spells out "AI Influence Level (AIL)"; later mentions say "AIL".
 
 = Does it load JavaScript on the front end? =
 
@@ -87,5 +91,6 @@ Build the compiled assets with `@wordpress/scripts`:
 * New: `post-colophon-block/colophon` block with static HTML saved in post content.
 * New: Separate AIL v2.0 levels for text and for images and media, each unset by default.
 * New: Tools and sources, process note, and license rows that appear only when filled in.
-* New: Optional collapsible layout using native `<details>` and `<summary>`, with a level hint in the label and print expansion.
+* New: Optional collapsible layout using native `<details>` and `<summary>` under a visible heading, with a level hint in the label and print expansion.
+* New: Labels are stored with each block, so a later language change never invalidates saved colophons.
 * New: Opt-in link to the AIL scale page.

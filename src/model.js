@@ -94,6 +94,81 @@ export const VALID_HEADING_LEVELS = Object.freeze( [ 2, 3, 4 ] );
 export const DEFAULT_HEADING = 'How this post was made';
 
 /**
+ * English fallback strings for everything save() prints that isn't an attribute
+ * the author typed. The editor copies the current locale's strings into the
+ * `labels` attribute once at insert, so saved markup never depends on locale
+ * data loaded later. Templates use sprintf-style positional placeholders.
+ */
+export const DEFAULT_LABELS = Object.freeze( {
+	rowText: 'Text',
+	rowMedia: 'Images and media',
+	rowSources: 'Tools and sources',
+	rowLicense: 'License',
+	level0: AIL_LEVELS[ 0 ].label,
+	level1: AIL_LEVELS[ 1 ].label,
+	level2: AIL_LEVELS[ 2 ].label,
+	level3: AIL_LEVELS[ 3 ].label,
+	level4: AIL_LEVELS[ 4 ].label,
+	level5: AIL_LEVELS[ 5 ].label,
+	level6: AIL_LEVELS[ 6 ].label,
+	hintText: 'Text',
+	hintMedia: 'Media',
+	hintFormat: '%1$s AIL %2$s',
+	levelFormat: 'AIL %1$s: %2$s',
+	levelFormatExpanded: 'AI Influence Level (AIL) %1$s: %2$s',
+	summary: 'Show details',
+	scaleLink: 'About the AI Influence Level scale',
+	allRightsReserved: 'All rights reserved',
+} );
+
+export const LABEL_KEYS = Object.freeze( Object.keys( DEFAULT_LABELS ) );
+
+/**
+ * Fills a sprintf-style template. Supports `%1$s`-style positional and plain
+ * `%s` placeholders, and `%%` for a literal percent sign. Kept here, free of
+ * locale data, so save() output depends only on attributes.
+ *
+ * @param {string}        template Template string.
+ * @param {Array<string>} args     Replacement values.
+ * @return {string} Filled string.
+ */
+export function formatTemplate( template, args ) {
+	let next = 0;
+	return String( template ).replace(
+		/%(?:(\d+)\$)?([sd%])/g,
+		( match, position, type ) => {
+			if ( type === '%' ) {
+				return '%';
+			}
+			const index = position ? Number( position ) - 1 : next++;
+			return index >= 0 && index < args.length
+				? String( args[ index ] )
+				: '';
+		}
+	);
+}
+
+/**
+ * Merges a stored labels object over the English defaults. Only known keys
+ * with non-empty string values are kept.
+ *
+ * @param {unknown} raw Stored `labels` attribute.
+ * @return {Object<string, string>} Complete labels map.
+ */
+export function normalizeLabels( raw ) {
+	const source = raw && typeof raw === 'object' ? raw : {};
+	const labels = {};
+	for ( const key of LABEL_KEYS ) {
+		const value = source[ key ];
+		labels[ key ] =
+			typeof value === 'string' && value.trim() !== ''
+				? value
+				: DEFAULT_LABELS[ key ];
+	}
+	return labels;
+}
+
+/**
  * Normalizes an AIL level to `''` or `'0'`–`'6'`.
  * Anything outside the allowlist becomes `''` so an unset or bad value never claims a level.
  *
@@ -239,70 +314,96 @@ export function getLevelRule( level ) {
 }
 
 /**
- * Formats the row text for a level, e.g. `AIL 2: Human created, major AI augmentation`.
+ * Formats the row text for a level, e.g. `AIL 2: Human created, major AI augmentation`,
+ * or with `expanded` set, `AI Influence Level (AIL) 2: ...`.
  * Returns `''` for an unset level so nothing ever reads "AIL 0" by default.
  *
- * @param {unknown}                level  Raw level.
- * @param {Object<string, string>} labels Optional map of level to translated label.
+ * @param {unknown} level    Raw level.
+ * @param {Object}  labels   Labels map (see DEFAULT_LABELS); missing keys fall back to English.
+ * @param {boolean} expanded Whether to spell out the acronym.
  * @return {string} Row text or empty string.
  */
-export function formatLevelText( level, labels ) {
+export function formatLevelText( level, labels, expanded = false ) {
 	const safe = normalizeLevel( level );
 	if ( safe === '' ) {
 		return '';
 	}
 
-	const label =
-		labels && typeof labels[ safe ] === 'string'
-			? labels[ safe ]
-			: AIL_LEVELS[ safe ].label;
-
-	return `AIL ${ safe }: ${ label }`;
+	const map = normalizeLabels( labels );
+	return formatTemplate(
+		expanded ? map.levelFormatExpanded : map.levelFormat,
+		[ safe, map[ `level${ safe }` ] ]
+	);
 }
 
 /**
- * Builds the short level hint shown inside a collapsed `<summary>`,
- * e.g. `Text AIL 2 · Media AIL 4`.
+ * Builds the level hints shown inside a collapsed `<summary>`,
+ * e.g. `[ 'Text AIL 2', 'Media AIL 4' ]`.
  *
  * @param {unknown} textLevel  Raw text level.
  * @param {unknown} mediaLevel Raw media level.
- * @param {Object}  words      Optional translated `{ text, media }` prefixes.
- * @return {string} Hint text or empty string when neither level is set.
+ * @param {Object}  labels     Labels map; missing keys fall back to English.
+ * @return {Array<string>} Hint parts, empty when neither level is set.
  */
-export function getSummaryHint( textLevel, mediaLevel, words ) {
-	const textWord = words && words.text ? words.text : 'Text';
-	const mediaWord = words && words.media ? words.media : 'Media';
+export function getSummaryHintParts( textLevel, mediaLevel, labels ) {
+	const map = normalizeLabels( labels );
 	const parts = [];
 	const safeText = normalizeLevel( textLevel );
 	const safeMedia = normalizeLevel( mediaLevel );
 
 	if ( safeText !== '' ) {
-		parts.push( `${ textWord } AIL ${ safeText }` );
+		parts.push(
+			formatTemplate( map.hintFormat, [ map.hintText, safeText ] )
+		);
 	}
 	if ( safeMedia !== '' ) {
-		parts.push( `${ mediaWord } AIL ${ safeMedia }` );
+		parts.push(
+			formatTemplate( map.hintFormat, [ map.hintMedia, safeMedia ] )
+		);
 	}
 
-	return parts.join( ' · ' );
+	return parts;
+}
+
+/**
+ * Joins the summary hint parts as plain text, e.g. `Text AIL 2 · Media AIL 4`.
+ *
+ * @param {unknown} textLevel  Raw text level.
+ * @param {unknown} mediaLevel Raw media level.
+ * @param {Object}  labels     Labels map.
+ * @return {string} Hint text or empty string.
+ */
+export function getSummaryHint( textLevel, mediaLevel, labels ) {
+	return getSummaryHintParts( textLevel, mediaLevel, labels ).join( ' · ' );
 }
 
 /**
  * Resolves the license for display.
+ * For `custom`, `label` is the author's rich-text HTML value.
  *
  * @param {unknown} license       Raw license key.
- * @param {unknown} licenseCustom Raw custom license text.
+ * @param {unknown} licenseCustom Raw custom license rich text.
+ * @param {Object}  labels        Labels map; supplies "All rights reserved".
  * @return {{ key: string, label: string, url: string } | null} License display data or null.
  */
-export function getLicenseDisplay( license, licenseCustom ) {
+export function getLicenseDisplay( license, licenseCustom, labels ) {
 	const key = normalizeLicense( license );
 	if ( key === '' ) {
 		return null;
 	}
 
 	if ( key === 'custom' ) {
-		const text =
-			typeof licenseCustom === 'string' ? licenseCustom.trim() : '';
-		return text ? { key, label: text, url: '' } : null;
+		return hasVisibleText( licenseCustom )
+			? { key, label: licenseCustom, url: '' }
+			: null;
+	}
+
+	if ( key === 'all-rights-reserved' ) {
+		return {
+			key,
+			label: normalizeLabels( labels ).allRightsReserved,
+			url: '',
+		};
 	}
 
 	return { key, label: LICENSES[ key ].label, url: LICENSES[ key ].url };
@@ -331,6 +432,7 @@ export function normalizeAttributes( attributes ) {
 		license: normalizeLicense( raw.license ),
 		licenseCustom: asString( raw.licenseCustom ).trim(),
 		linkScale: raw.linkScale === true,
+		labels: normalizeLabels( raw.labels ),
 		collapsible,
 		startOpen: collapsible && raw.startOpen === true,
 	};

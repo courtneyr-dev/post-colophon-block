@@ -238,7 +238,7 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 				'License',
 			] );
 			await expect( section.locator( 'dl.pcb-list dd' ) ).toHaveText( [
-				'AIL 2: Human created, major AI augmentation',
+				'AI Influence Level (AIL) 2: Human created, major AI augmentation',
 				'AIL 4: AI created, human basic idea. Header image made in Midjourney from my sketch',
 				'Drafted in iA Writer. Style guide',
 				'CC BY 4.0',
@@ -269,7 +269,7 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 				'How this post was made'
 			);
 			await expect( after.locator( 'dd' ).nth( 0 ) ).toHaveText(
-				'AIL 2: Human created, major AI augmentation'
+				'AI Influence Level (AIL) 2: Human created, major AI augmentation'
 			);
 			await expect( after.locator( 'dd' ).nth( 1 ) ).toHaveText(
 				'AIL 4: AI created, human basic idea. Header image made in Midjourney from my sketch'
@@ -290,7 +290,7 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		}
 	} );
 
-	test( 'collapsible colophon saves details/summary without headings, and Start open adds open', async ( {
+	test( 'collapsible colophon keeps its heading, saves details/summary, and Start open adds open', async ( {
 		page,
 	} ) => {
 		test.setTimeout( 120 * 1000 );
@@ -316,8 +316,15 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 
 		// The editor keeps the body visible so authors can edit it.
 		await expect(
-			block.getByText( 'Readers see this collapsed behind its heading.' )
+			block.getByText(
+				'Readers see the heading and a “Show details” control that opens the rest.'
+			)
 		).toBeVisible();
+		// Heading level applies in collapsed mode too.
+		await page.getByLabel( 'Heading level' ).selectOption( '3' );
+		await expect( block.locator( 'h3.pcb-heading' ) ).toHaveText(
+			'How this post was made'
+		);
 		await expect(
 			block.getByRole( 'textbox', { name: 'Process note' } )
 		).toBeVisible();
@@ -332,20 +339,28 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		await expect( wrapper ).toHaveClass( /pcb--collapsible/ );
 		expect( await details.getAttribute( 'open' ) ).toBeNull();
 		await expect( summary ).toHaveText(
-			'How this post was made · Text AIL 3 · Media AIL 5'
+			'Show details · Text AIL 3 · Media AIL 5'
 		);
-		const summaryId = await summary.getAttribute( 'id' );
-		expect( summaryId ).toMatch( /^pcb-[a-z0-9]+-summary$/ );
-		await expect( wrapper ).toHaveAttribute(
-			'aria-labelledby',
-			summaryId
+		// The accessible name skips the aria-hidden dots but keeps word breaks.
+		await expect( summary ).toHaveAccessibleName(
+			'Show details Text AIL 3 Media AIL 5'
 		);
+		const labelledBy = await wrapper.getAttribute( 'aria-labelledby' );
+		expect( labelledBy ).toMatch( /^pcb-[a-z0-9]+-heading$/ );
+		await expect(
+			wrapper.locator( `:scope > h3#${ labelledBy }.pcb-heading` )
+		).toHaveText( 'How this post was made' );
 		await expect(
 			summary.locator( 'h1, h2, h3, h4, h5, h6' )
 		).toHaveCount( 0 );
-		await expect( wrapper.locator( 'h1, h2, h3, h4, h5, h6' ) ).toHaveCount(
-			0
+		await expect(
+			details.locator( '.pcb-row--text dd' )
+		).toHaveText(
+			'AI Influence Level (AIL) 3: AI created, human full structure'
 		);
+		await expect(
+			details.locator( '.pcb-row--media dd' )
+		).toHaveText( 'AIL 5: AI created, human request' );
 
 		await summary.focus();
 		await page.keyboard.press( 'Enter' );
@@ -435,6 +450,17 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			'Process note',
 			'Checked "quotes" & <angle> brackets.'
 		);
+		await openBlockSidebar( page );
+		await openPanel( page, 'License' );
+		await page
+			.getByRole( 'combobox', { name: 'License', exact: true } )
+			.selectOption( 'custom' );
+		await typeInto(
+			frame,
+			page,
+			'Custom license text',
+			'Share with <b>credit</b> & a link'
+		);
 
 		const url = await publishCurrentPost( page );
 		await page.reload();
@@ -454,8 +480,71 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			'Checked \u201Cquotes\u201D & <angle> brackets.'
 		);
 		await expect( block.locator( '.pcb-row--text dd' ) ).toHaveText(
-			'AIL 0: Human created, no AI involved'
+			'AI Influence Level (AIL) 0: Human created, no AI involved'
 		);
+		await expect( block.locator( '.pcb-row--license dd' ) ).toHaveText(
+			'Share with <b>credit</b> & a link'
+		);
+		await expect( block.locator( '.pcb-row--license b' ) ).toHaveCount( 0 );
+	} );
+
+	test( 'saved markup stays valid when locale data changes after insert', async ( {
+		page,
+	} ) => {
+		test.setTimeout( 90 * 1000 );
+		await page.setViewportSize( { width: 1440, height: 900 } );
+		await loginAs( page );
+
+		await openNewPost( page, 'Locale change' );
+		await insertColophonBlock( page );
+		await openBlockSidebar( page );
+		await page.getByLabel( 'Text level' ).selectOption( '2' );
+		await page.getByLabel( 'Images and media level' ).selectOption( '4' );
+		await openPanel( page, 'License' );
+		await page
+			.getByRole( 'combobox', { name: 'License', exact: true } )
+			.selectOption( 'all-rights-reserved' );
+		await openPanel( page, 'Display' );
+		await page.getByLabel( 'Let readers collapse this' ).check();
+		await page.getByLabel( 'Link to the AIL scale' ).check();
+
+		const result = await page.evaluate( () => {
+			const { select } = window.wp.data;
+			const block = select( 'core/block-editor' )
+				.getBlocks()
+				.find( ( b ) => b.name === 'post-colophon-block/colophon' );
+			const before = window.wp.blocks.getBlockContent( block );
+			const serialized = window.wp.blocks.serialize( [ block ] );
+
+			// Load fake Spanish strings for every string the block prints.
+			const fake = {};
+			for ( const value of Object.values( block.attributes.labels ) ) {
+				fake[ value ] = [ `ES ${ value }` ];
+			}
+			fake[ 'How this post was made' ] = [ 'ES heading' ];
+			window.wp.i18n.setLocaleData( fake, 'post-colophon-block' );
+			const translated = window.wp.i18n.__(
+				'Show details',
+				'post-colophon-block'
+			);
+
+			const [ parsed ] = window.wp.blocks.parse( serialized );
+			const after = window.wp.blocks.getBlockContent( parsed );
+			window.wp.i18n.resetLocaleData( undefined, 'post-colophon-block' );
+			return {
+				translated,
+				isValid: parsed.isValid,
+				same: before === after,
+				hasEnglish: before.includes( 'Show details' ),
+				hasExpansion: before.includes( 'AI Influence Level (AIL) 2' ),
+			};
+		} );
+
+		expect( result.translated ).toBe( 'ES Show details' );
+		expect( result.isValid ).toBe( true );
+		expect( result.same ).toBe( true );
+		expect( result.hasEnglish ).toBe( true );
+		expect( result.hasExpansion ).toBe( true );
 	} );
 
 	test( 'passes an axe WCAG 2.2 AA scan inside the editor canvas', async ( {

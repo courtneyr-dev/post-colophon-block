@@ -7,7 +7,8 @@ A WordPress Block Directory plugin that adds one block, `post-colophon-block/col
 - **Rows that appear only when filled in:** Text, Images and media, Tools and sources, and License, as a `<dl>` of `<dt>`/`<dd>` pairs, followed by a `<p class="pcb-note">` process note.
 - **AI Influence Level (AIL) v2.0:** text and media take separate levels from 0 to 6, using the labels in [Daniel Miessler's scale](https://danielmiessler.com/blog/ai-influence-level-ail). Both default to unset, and an unset level renders nothing, never "AIL 0".
 - **Static HTML only:** `save.js` writes the markup into `post_content`. There's no PHP render callback, no REST route, no settings screen, and no external request, so deactivating the plugin keeps every sentence.
-- **Optional disclosure:** "Let readers collapse this" wraps the body in native `<details>`/`<summary>`. The summary holds the heading text and a level hint such as `How this post was made · Text AIL 2 · Media AIL 4`.
+- **Optional disclosure:** "Let readers collapse this" keeps the heading and wraps the rows in native `<details>`/`<summary>`. The summary reads `Show details · Text AIL 2 · Media AIL 4`.
+- **Locale-proof markup:** `save()` reads only attributes and never calls a translation function. The editor copies the current locale's strings into the `labels` attribute at insert, and `save()` falls back to English literals in `src/model.js`, so loading other locale data later can't break block validation.
 - **Licenses:** Creative Commons options link to their deed with `rel="license"`.
 - **Credit link off by default:** "About the AI Influence Level scale" appears only when the author turns on `linkScale`, per WordPress.org plugin guideline 10.
 

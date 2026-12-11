@@ -54,18 +54,78 @@ test( 'every AIL v2.0 level carries its exact label and rule', async () => {
 		formatLevelText( '2' ),
 		'AIL 2: Human created, major AI augmentation'
 	);
+	assert.equal(
+		formatLevelText( '2', {}, true ),
+		'AI Influence Level (AIL) 2: Human created, major AI augmentation'
+	);
 } );
 
-test( 'formatLevelText uses translated labels when given', async () => {
+test( 'formatLevelText uses stored labels and reorderable templates', async () => {
 	const { formatLevelText } = await loadModel();
 	assert.equal(
-		formatLevelText( '3', { 3: 'IA creada, estructura humana' } ),
+		formatLevelText( '3', { level3: 'IA creada, estructura humana' } ),
 		'AIL 3: IA creada, estructura humana'
 	);
 	assert.equal(
-		formatLevelText( '3', { 4: 'other' } ),
+		formatLevelText( '3', { level4: 'other' } ),
 		'AIL 3: AI created, human full structure'
 	);
+	// A translation can move the number after the name.
+	assert.equal(
+		formatLevelText(
+			'4',
+			{ level4: 'Nom', levelFormatExpanded: '%2$s (niveau %1$s)' },
+			true
+		),
+		'Nom (niveau 4)'
+	);
+	// Non-string or empty stored values fall back to English.
+	assert.equal(
+		formatLevelText( '1', { level1: '', levelFormat: 7 } ),
+		'AIL 1: Human created, minor AI assistance'
+	);
+} );
+
+test( 'formatTemplate fills positional and plain placeholders', async () => {
+	const { formatTemplate } = await loadModel();
+	assert.equal(
+		formatTemplate( '%1$s AIL %2$s', [ 'Text', '2' ] ),
+		'Text AIL 2'
+	);
+	assert.equal( formatTemplate( '%2$s / %1$s', [ 'a', 'b' ] ), 'b / a' );
+	assert.equal( formatTemplate( '%s and %s', [ 'a', 'b' ] ), 'a and b' );
+	assert.equal( formatTemplate( '100%% %3$s', [ 'a' ] ), '100% ' );
+} );
+
+test( 'normalizeLabels keeps known string keys and fills the rest in English', async () => {
+	const { normalizeLabels, DEFAULT_LABELS, LABEL_KEYS } = await loadModel();
+	assert.deepEqual( normalizeLabels( undefined ), { ...DEFAULT_LABELS } );
+	assert.deepEqual( normalizeLabels( [] ), { ...DEFAULT_LABELS } );
+	const merged = normalizeLabels( {
+		rowText: 'Texto',
+		summary: 'Mostrar detalles',
+		unknown: 'dropped',
+		rowMedia: 5,
+	} );
+	assert.equal( merged.rowText, 'Texto' );
+	assert.equal( merged.summary, 'Mostrar detalles' );
+	assert.equal( merged.rowMedia, 'Images and media' );
+	assert.equal( 'unknown' in merged, false );
+	assert.deepEqual( Object.keys( merged ), [ ...LABEL_KEYS ] );
+	assert.equal( DEFAULT_LABELS.summary, 'Show details' );
+	assert.equal( DEFAULT_LABELS.hintFormat, '%1$s AIL %2$s' );
+} );
+
+test( 'save.js never reads locale data', async () => {
+	const fs = require( 'node:fs' );
+	const path = require( 'node:path' );
+	const source = fs.readFileSync(
+		path.join( __dirname, '../../src/save.js' ),
+		'utf8'
+	);
+	assert.doesNotMatch( source, /@wordpress\/i18n/ );
+	assert.doesNotMatch( source, /from '\.\/i18n'/ );
+	assert.doesNotMatch( source, /\b(?:__|_x|_n|_nx|sprintf)\s*\(/ );
 } );
 
 test( 'level enum rejects bad values and never falls back to AIL 0', async () => {
@@ -77,16 +137,7 @@ test( 'level enum rejects bad values and never falls back to AIL 0', async () =>
 		VALID_LEVELS,
 	} = await loadModel();
 
-	assert.deepEqual( VALID_LEVELS, [
-		'',
-		'0',
-		'1',
-		'2',
-		'3',
-		'4',
-		'5',
-		'6',
-	] );
+	assert.deepEqual( VALID_LEVELS, [ '', '0', '1', '2', '3', '4', '5', '6' ] );
 
 	for ( const bad of [
 		undefined,
@@ -149,8 +200,12 @@ test( 'collapsed summary hint lists only the levels that are set', async () => {
 	assert.equal( getSummaryHint( '', '6' ), 'Media AIL 6' );
 	assert.equal( getSummaryHint( '9', 'x' ), '' );
 	assert.equal(
-		getSummaryHint( '1', '5', { text: 'Texto', media: 'Medios' } ),
+		getSummaryHint( '1', '5', { hintText: 'Texto', hintMedia: 'Medios' } ),
 		'Texto AIL 1 · Medios AIL 5'
+	);
+	assert.equal(
+		getSummaryHint( '1', '', { hintFormat: 'AIL %2$s (%1$s)' } ),
+		'AIL 1 (Text)'
 	);
 } );
 
@@ -202,12 +257,26 @@ test( 'license map links Creative Commons deeds and rejects unknown keys', async
 		label: 'All rights reserved',
 		url: '',
 	} );
-	assert.deepEqual( getLicenseDisplay( 'custom', '  Quote with a link.  ' ), {
-		key: 'custom',
-		label: 'Quote with a link.',
-		url: '',
-	} );
+	assert.deepEqual(
+		getLicenseDisplay( 'all-rights-reserved', '', {
+			allRightsReserved: 'Alle Rechte vorbehalten',
+		} ),
+		{
+			key: 'all-rights-reserved',
+			label: 'Alle Rechte vorbehalten',
+			url: '',
+		}
+	);
+	assert.deepEqual(
+		getLicenseDisplay( 'custom', 'Quote &lt;freely&gt; with a link.' ),
+		{
+			key: 'custom',
+			label: 'Quote &lt;freely&gt; with a link.',
+			url: '',
+		}
+	);
 	assert.equal( getLicenseDisplay( 'custom', '   ' ), null );
+	assert.equal( getLicenseDisplay( 'custom', '&nbsp;' ), null );
 	assert.equal( getLicenseDisplay( '', 'ignored' ), null );
 
 	for ( const bad of [
@@ -223,7 +292,7 @@ test( 'license map links Creative Commons deeds and rejects unknown keys', async
 } );
 
 test( 'normalizeAttributes sanitizes every enum and flag before save', async () => {
-	const { normalizeAttributes } = await loadModel();
+	const { normalizeAttributes, DEFAULT_LABELS } = await loadModel();
 
 	const safe = normalizeAttributes( {
 		instanceId: ' ab"c<d>-1 ',
@@ -253,6 +322,7 @@ test( 'normalizeAttributes sanitizes every enum and flag before save', async () 
 		license: '',
 		licenseCustom: 'x',
 		linkScale: false,
+		labels: { ...DEFAULT_LABELS },
 		collapsible: false,
 		startOpen: false,
 	} );
@@ -293,10 +363,7 @@ test( 'visible rows follow filled content only', async () => {
 		}
 	);
 
-	assert.equal(
-		getVisibleRows( { mediaNote: 'Photo by me.' } ).media,
-		true
-	);
+	assert.equal( getVisibleRows( { mediaNote: 'Photo by me.' } ).media, true );
 	assert.equal( getVisibleRows( { mediaLevel: '0' } ).media, true );
 } );
 

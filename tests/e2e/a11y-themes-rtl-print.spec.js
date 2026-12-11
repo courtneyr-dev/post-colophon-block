@@ -175,12 +175,13 @@ test.describe( 'WCAG 2.2 AA, dark mode, RTL, forced colors, keyboard, and print'
 		const wrapper = page.locator( `section${ BLOCK }` );
 		const details = wrapper.locator( 'details.pcb-details' );
 		const summary = details.locator( 'summary.pcb-summary' );
-		await expect( summary ).toHaveText(
-			'How this post was made · Text AIL 1'
-		);
+		await expect( summary ).toHaveText( 'Show details · Text AIL 1' );
 		await expect( wrapper ).toHaveAttribute(
 			'aria-labelledby',
-			'pcb-collapsed-1-summary'
+			'pcb-collapsed-1-heading'
+		);
+		await expect( wrapper.locator( 'h2#pcb-collapsed-1-heading' ) ).toHaveText(
+			'How this post was made'
 		);
 		expect( await details.evaluate( ( el ) => el.open ) ).toBe( false );
 
@@ -252,6 +253,49 @@ test.describe( 'WCAG 2.2 AA, dark mode, RTL, forced colors, keyboard, and print'
 		expect( await details.evaluate( ( el ) => el.open ) ).toBe( false );
 		await page.emulateMedia( { media: 'screen' } );
 		await expect( body ).toBeHidden();
+	} );
+
+	test( 'print CSS overrides author colors so text never prints white on white', async ( {
+		page,
+	} ) => {
+		await page.goto( '/colophon-demo/' );
+		// Apply author colors the way the editor's color supports save them.
+		await page.evaluate( ( selector ) => {
+			const block = document.querySelector( selector );
+			block.classList.add(
+				'has-text-color',
+				'has-background',
+				'has-white-color',
+				'has-black-background-color'
+			);
+			block.style.color = '#ffffff';
+			block.style.backgroundColor = '#000000';
+			block
+				.querySelectorAll( 'a' )
+				.forEach( ( link ) => ( link.style.color = '#ffffff' ) );
+		}, BLOCK );
+
+		const read = () =>
+			page.evaluate( ( selector ) => {
+				const block = document.querySelector( selector );
+				const nodes = [ block, ...block.querySelectorAll( '*' ) ];
+				return nodes.map( ( node ) => {
+					const style = window.getComputedStyle( node );
+					return [ style.color, style.backgroundColor ];
+				} );
+			}, BLOCK );
+
+		const screen = await read();
+		expect( screen[ 0 ][ 0 ] ).toBe( 'rgb(255, 255, 255)' );
+
+		await page.emulateMedia( { media: 'print' } );
+		for ( const [ color, background ] of await read() ) {
+			expect( color ).toBe( 'rgb(0, 0, 0)' );
+			expect( background ).toMatch(
+				/^(transparent|rgba\(0,\s*0,\s*0,\s*0\))$/
+			);
+		}
+		await page.emulateMedia( { media: 'screen' } );
 	} );
 
 	test( 'print helper opens collapsed colophons before printing and restores them after', async ( {

@@ -169,9 +169,16 @@
 
 @media print {
 
+	/* Author text and background colors can't print white on white.
+	 * The doubled class outranks preset color classes such as
+	 * .has-white-color, which are also !important. */
+	.wp-block-post-colophon-block-colophon.wp-block-post-colophon-block-colophon,
+	.wp-block-post-colophon-block-colophon.wp-block-post-colophon-block-colophon * {
+		color: #000 !important;
+		background: transparent !important;
+	}
+
 	.wp-block-post-colophon-block-colophon {
-		background-color: transparent;
-		color: #000;
 		border-color: #000;
 		break-inside: avoid;
 	}

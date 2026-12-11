@@ -64,7 +64,11 @@ final class BlockRegistrationTest extends TestCase {
 		$this->assertSame( '', $attrs['mediaLevel']['default'], 'Unset media level must not claim AIL 0.' );
 		$this->assertSame( [ 2, 3, 4 ], $attrs['headingLevel']['enum'] );
 		$this->assertSame( 2, $attrs['headingLevel']['default'] );
-		$this->assertSame( 'How this post was made', $attrs['heading']['default'] );
+		// The editor fills a translated heading at insert; an English default would be saved untranslated.
+		$this->assertSame( '', $attrs['heading']['default'] );
+		// save() reads labels from this attribute instead of calling __(), so locale changes can't break validation.
+		$this->assertSame( 'object', $attrs['labels']['type'] );
+		$this->assertSame( [], $attrs['labels']['default'] );
 		$this->assertSame(
 			[ '', 'cc-by-4.0', 'cc-by-sa-4.0', 'cc-by-nc-4.0', 'cc-by-nd-4.0', 'cc0-1.0', 'all-rights-reserved', 'custom' ],
 			$attrs['license']['enum']
