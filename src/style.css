@@ -1,0 +1,196 @@
+/* Post Colophon Block: front-end and shared styles.
+ *
+ * Colors derive from the theme through currentcolor and color-mix(),
+ * layout uses logical properties for RTL, and metadata text never drops
+ * below 12px.
+ * Visible text labels carry all meaning; color is decoration only.
+ */
+
+:where(.wp-block-post-colophon-block-colophon) {
+	--pcb-border-color: color-mix(in srgb, currentcolor 32%, transparent);
+	--pcb-rule-color: color-mix(in srgb, currentcolor 18%, transparent);
+	--pcb-surface: color-mix(in srgb, currentcolor 4%, transparent);
+
+	box-sizing: border-box;
+	max-width: 100%;
+	margin-block: 1.5rem;
+	padding-block: 1rem;
+	padding-inline: 1.25rem;
+	border: 1px solid currentcolor;
+	border-color: var(--pcb-border-color);
+	border-radius: 4px;
+	background-color: var(--pcb-surface);
+}
+
+.wp-block-post-colophon-block-colophon .pcb-heading {
+	margin-block: 0 0.75rem;
+	overflow-wrap: anywhere;
+}
+
+.wp-block-post-colophon-block-colophon dl.pcb-list {
+	max-width: 100%;
+	margin-block: 0;
+	margin-inline: 0;
+	padding: 0;
+}
+
+.wp-block-post-colophon-block-colophon .pcb-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+	padding-block: 0.5rem;
+	border-block-start: 1px solid currentcolor;
+	border-block-start-color: var(--pcb-rule-color);
+}
+
+.wp-block-post-colophon-block-colophon .pcb-row:first-child {
+	padding-block-start: 0;
+	border-block-start: 0;
+}
+
+.wp-block-post-colophon-block-colophon .pcb-term {
+	flex: 0 0 10rem;
+	margin: 0;
+	font-size: max(0.875rem, 12px);
+	font-weight: 600;
+	line-height: 1.5;
+}
+
+.wp-block-post-colophon-block-colophon .pcb-desc {
+	flex: 1 1 16rem;
+	min-width: 0;
+	margin: 0;
+	font-size: max(1em, 12px);
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+.wp-block-post-colophon-block-colophon .pcb-level {
+	font-weight: 600;
+}
+
+.wp-block-post-colophon-block-colophon .pcb-note {
+	margin-block: 0.75rem 0;
+	font-size: max(1em, 12px);
+	overflow-wrap: anywhere;
+}
+
+.wp-block-post-colophon-block-colophon .pcb-scale {
+	margin-block: 0.75rem 0;
+	font-size: max(0.875rem, 12px);
+}
+
+.wp-block-post-colophon-block-colophon a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.wp-block-post-colophon-block-colophon .pcb-row--license a,
+.wp-block-post-colophon-block-colophon .pcb-scale a {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 24px;
+	min-inline-size: 24px;
+}
+
+.wp-block-post-colophon-block-colophon details.pcb-details {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+}
+
+.wp-block-post-colophon-block-colophon summary.pcb-summary {
+	display: list-item;
+	box-sizing: border-box;
+	min-block-size: max(2.75rem, 44px);
+	min-inline-size: 24px;
+	padding-block: 0.625rem;
+	padding-inline: 0.25rem;
+	color: inherit;
+	font-size: max(1.125rem, 12px);
+	font-weight: 600;
+	line-height: 1.5;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+
+.wp-block-post-colophon-block-colophon summary.pcb-summary:hover {
+	color: inherit;
+}
+
+.wp-block-post-colophon-block-colophon .pcb-summary-hint {
+	font-size: max(0.875rem, 12px);
+	font-weight: 400;
+}
+
+.wp-block-post-colophon-block-colophon details.pcb-details[open] > summary.pcb-summary {
+	margin-block-end: 0.5rem;
+}
+
+.wp-block-post-colophon-block-colophon a:focus-visible,
+.wp-block-post-colophon-block-colophon summary.pcb-summary:focus-visible {
+	outline: 2px solid currentcolor;
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+@media (forced-colors: active) {
+
+	.wp-block-post-colophon-block-colophon,
+	.wp-block-post-colophon-block-colophon .pcb-row {
+		border-color: CanvasText;
+		background-color: transparent;
+	}
+
+	.wp-block-post-colophon-block-colophon a {
+		color: LinkText;
+	}
+
+	.wp-block-post-colophon-block-colophon a:focus-visible,
+	.wp-block-post-colophon-block-colophon summary.pcb-summary:focus-visible {
+		outline: 2px solid Highlight;
+		outline-offset: 2px;
+		box-shadow: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.wp-block-post-colophon-block-colophon,
+	.wp-block-post-colophon-block-colophon * {
+		transition: none;
+		animation: none;
+	}
+}
+
+@media print {
+
+	/* Author text and background colors can't print white on white.
+	 * The doubled class outranks preset color classes such as
+	 * .has-white-color, which are also !important. */
+	.wp-block-post-colophon-block-colophon.wp-block-post-colophon-block-colophon,
+	.wp-block-post-colophon-block-colophon.wp-block-post-colophon-block-colophon * {
+		color: #000 !important;
+		background: transparent !important;
+	}
+
+	.wp-block-post-colophon-block-colophon {
+		border-color: #000;
+		break-inside: avoid;
+	}
+
+	.wp-block-post-colophon-block-colophon .pcb-row {
+		border-block-start-color: #000;
+	}
+
+	/* Collapsed disclosures print expanded. src/view.js covers browsers
+	 * without ::details-content support. */
+	.wp-block-post-colophon-block-colophon details.pcb-details::details-content {
+		display: block;
+		content-visibility: visible;
+	}
+}

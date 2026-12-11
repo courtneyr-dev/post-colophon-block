@@ -1,0 +1,31 @@
+/* Post Colophon Block: editor canvas styles. */
+
+.wp-block-post-colophon-block-colophon .pcb-editor-notice {
+	margin-block: 0 0.75rem;
+	font-size: max(0.875rem, 12px);
+	font-style: italic;
+}
+
+.wp-block-post-colophon-block-colophon .pcb-editor-muted {
+	display: block;
+	font-size: max(0.875rem, 12px);
+	font-style: italic;
+}
+
+.wp-block-post-colophon-block-colophon .pcb-row--media .pcb-media-note {
+	display: block;
+	margin-block-start: 0.25rem;
+}
+
+.wp-block-post-colophon-block-colophon .pcb-sources-note {
+	display: block;
+}
+
+.wp-block-post-colophon-block-colophon .pcb-editor-field {
+	min-block-size: 1.5em;
+}
+
+.wp-block-post-colophon-block-colophon .pcb-editor-link-preview {
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}

@@ -1,0 +1,433 @@
+'use strict';
+
+const test = require( 'node:test' );
+const assert = require( 'node:assert/strict' );
+
+const loadModel = () => import( '../../src/model.js' );
+
+test( 'every AIL v2.0 level carries its exact label and rule', async () => {
+	const { AIL_LEVELS, getLevelLabel, getLevelRule, formatLevelText } =
+		await loadModel();
+
+	const expected = {
+		0: [
+			'Human created, no AI involved',
+			'Nothing in the text came from an AI.',
+		],
+		1: [
+			'Human created, minor AI assistance',
+			'An AI only tidied the text (proofreading, grammar, transcript cleanup).',
+		],
+		2: [
+			'Human created, major AI augmentation',
+			'An AI added to text a human wrote.',
+		],
+		3: [
+			'AI created, human full structure',
+			'An AI wrote it inside a structure a human fully laid out.',
+		],
+		4: [
+			'AI created, human basic idea',
+			'An AI wrote it from a basic idea a human brought.',
+		],
+		5: [
+			'AI created, human request',
+			'A human asked for it, and the AI came up with the idea.',
+		],
+		6: [
+			'AI initiated, no human involvement',
+			'Nobody asked; the AI decided the piece should exist.',
+		],
+	};
+
+	assert.deepEqual( Object.keys( AIL_LEVELS ), Object.keys( expected ) );
+	for ( const [ level, [ label, rule ] ] of Object.entries( expected ) ) {
+		assert.equal( getLevelLabel( level ), label );
+		assert.equal( getLevelRule( level ), rule );
+		assert.equal( formatLevelText( level ), `AIL ${ level }: ${ label }` );
+		assert.equal(
+			formatLevelText( Number( level ) ),
+			`AIL ${ level }: ${ label }`
+		);
+	}
+	assert.equal(
+		formatLevelText( '2' ),
+		'AIL 2: Human created, major AI augmentation'
+	);
+	assert.equal(
+		formatLevelText( '2', {}, true ),
+		'AI Influence Level (AIL) 2: Human created, major AI augmentation'
+	);
+} );
+
+test( 'formatLevelText uses stored labels and reorderable templates', async () => {
+	const { formatLevelText } = await loadModel();
+	assert.equal(
+		formatLevelText( '3', { level3: 'IA creada, estructura humana' } ),
+		'AIL 3: IA creada, estructura humana'
+	);
+	assert.equal(
+		formatLevelText( '3', { level4: 'other' } ),
+		'AIL 3: AI created, human full structure'
+	);
+	// A translation can move the number after the name.
+	assert.equal(
+		formatLevelText(
+			'4',
+			{ level4: 'Nom', levelFormatExpanded: '%2$s (niveau %1$s)' },
+			true
+		),
+		'Nom (niveau 4)'
+	);
+	// Non-string or empty stored values fall back to English.
+	assert.equal(
+		formatLevelText( '1', { level1: '', levelFormat: 7 } ),
+		'AIL 1: Human created, minor AI assistance'
+	);
+} );
+
+test( 'formatTemplate fills positional and plain placeholders', async () => {
+	const { formatTemplate } = await loadModel();
+	assert.equal(
+		formatTemplate( '%1$s AIL %2$s', [ 'Text', '2' ] ),
+		'Text AIL 2'
+	);
+	assert.equal( formatTemplate( '%2$s / %1$s', [ 'a', 'b' ] ), 'b / a' );
+	assert.equal( formatTemplate( '%s and %s', [ 'a', 'b' ] ), 'a and b' );
+	assert.equal( formatTemplate( '100%% %3$s', [ 'a' ] ), '100% ' );
+} );
+
+test( 'normalizeLabels keeps known string keys and fills the rest in English', async () => {
+	const { normalizeLabels, DEFAULT_LABELS, LABEL_KEYS } = await loadModel();
+	assert.deepEqual( normalizeLabels( undefined ), { ...DEFAULT_LABELS } );
+	assert.deepEqual( normalizeLabels( [] ), { ...DEFAULT_LABELS } );
+	const merged = normalizeLabels( {
+		rowText: 'Texto',
+		summary: 'Mostrar detalles',
+		unknown: 'dropped',
+		rowMedia: 5,
+	} );
+	assert.equal( merged.rowText, 'Texto' );
+	assert.equal( merged.summary, 'Mostrar detalles' );
+	assert.equal( merged.rowMedia, 'Images and media' );
+	assert.equal( 'unknown' in merged, false );
+	assert.deepEqual( Object.keys( merged ), [ ...LABEL_KEYS ] );
+	assert.equal( DEFAULT_LABELS.summary, 'Show details' );
+	assert.equal( DEFAULT_LABELS.hintFormat, '%1$s AIL %2$s' );
+} );
+
+test( 'save.js never reads locale data', async () => {
+	const fs = require( 'node:fs' );
+	const path = require( 'node:path' );
+	const source = fs.readFileSync(
+		path.join( __dirname, '../../src/save.js' ),
+		'utf8'
+	);
+	assert.doesNotMatch( source, /@wordpress\/i18n/ );
+	assert.doesNotMatch( source, /from '\.\/i18n'/ );
+	assert.doesNotMatch( source, /\b(?:__|_x|_n|_nx|sprintf)\s*\(/ );
+} );
+
+test( 'level enum rejects bad values and never falls back to AIL 0', async () => {
+	const {
+		normalizeLevel,
+		formatLevelText,
+		getLevelLabel,
+		getLevelRule,
+		VALID_LEVELS,
+	} = await loadModel();
+
+	assert.deepEqual( VALID_LEVELS, [ '', '0', '1', '2', '3', '4', '5', '6' ] );
+
+	for ( const bad of [
+		undefined,
+		null,
+		'',
+		'  ',
+		'7',
+		'-1',
+		'1.5',
+		1.5,
+		7,
+		-1,
+		NaN,
+		'AIL 2',
+		'two',
+		true,
+		false,
+		{},
+		[],
+		[ '2' ],
+		'02',
+	] ) {
+		assert.equal( normalizeLevel( bad ), '', `normalizeLevel(${ bad })` );
+		assert.equal( formatLevelText( bad ), '', `formatLevelText(${ bad })` );
+		assert.equal( getLevelLabel( bad ), '' );
+		assert.equal( getLevelRule( bad ), '' );
+	}
+
+	assert.equal( normalizeLevel( ' 4 ' ), '4' );
+	assert.equal( normalizeLevel( 0 ), '0' );
+	assert.equal( normalizeLevel( '0' ), '0' );
+} );
+
+test( 'unset levels never render AIL text anywhere', async () => {
+	const { normalizeAttributes, getVisibleRows, getSummaryHint } =
+		await loadModel();
+
+	const defaults = normalizeAttributes( {} );
+	assert.equal( defaults.textLevel, '' );
+	assert.equal( defaults.mediaLevel, '' );
+	assert.equal( getSummaryHint( '', '' ), '' );
+	assert.equal( getSummaryHint( undefined, null ), '' );
+
+	const rows = getVisibleRows( {} );
+	assert.equal( rows.text, false );
+	assert.equal( rows.media, false );
+	assert.equal( rows.any, false );
+
+	const noteOnly = getVisibleRows( { processNote: 'Written by hand.' } );
+	assert.equal( noteOnly.text, false );
+	assert.equal( noteOnly.process, true );
+	assert.equal( noteOnly.any, true );
+} );
+
+test( 'collapsed summary hint lists only the levels that are set', async () => {
+	const { getSummaryHint } = await loadModel();
+
+	assert.equal( getSummaryHint( '2', '4' ), 'Text AIL 2 · Media AIL 4' );
+	assert.equal( getSummaryHint( '0', '' ), 'Text AIL 0' );
+	assert.equal( getSummaryHint( '', '6' ), 'Media AIL 6' );
+	assert.equal( getSummaryHint( '9', 'x' ), '' );
+	assert.equal(
+		getSummaryHint( '1', '5', { hintText: 'Texto', hintMedia: 'Medios' } ),
+		'Texto AIL 1 · Medios AIL 5'
+	);
+	assert.equal(
+		getSummaryHint( '1', '', { hintFormat: 'AIL %2$s (%1$s)' } ),
+		'AIL 1 (Text)'
+	);
+} );
+
+test( 'license map links Creative Commons deeds and rejects unknown keys', async () => {
+	const { LICENSES, VALID_LICENSES, normalizeLicense, getLicenseDisplay } =
+		await loadModel();
+
+	assert.deepEqual( VALID_LICENSES, [
+		'',
+		'cc-by-4.0',
+		'cc-by-sa-4.0',
+		'cc-by-nc-4.0',
+		'cc-by-nd-4.0',
+		'cc0-1.0',
+		'all-rights-reserved',
+		'custom',
+	] );
+
+	const deeds = {
+		'cc-by-4.0': [
+			'CC BY 4.0',
+			'https://creativecommons.org/licenses/by/4.0/',
+		],
+		'cc-by-sa-4.0': [
+			'CC BY-SA 4.0',
+			'https://creativecommons.org/licenses/by-sa/4.0/',
+		],
+		'cc-by-nc-4.0': [
+			'CC BY-NC 4.0',
+			'https://creativecommons.org/licenses/by-nc/4.0/',
+		],
+		'cc-by-nd-4.0': [
+			'CC BY-ND 4.0',
+			'https://creativecommons.org/licenses/by-nd/4.0/',
+		],
+		'cc0-1.0': [
+			'CC0 1.0',
+			'https://creativecommons.org/publicdomain/zero/1.0/',
+		],
+	};
+	for ( const [ key, [ label, url ] ] of Object.entries( deeds ) ) {
+		assert.equal( LICENSES[ key ].label, label );
+		assert.equal( LICENSES[ key ].url, url );
+		assert.deepEqual( getLicenseDisplay( key, '' ), { key, label, url } );
+	}
+
+	assert.deepEqual( getLicenseDisplay( 'all-rights-reserved', '' ), {
+		key: 'all-rights-reserved',
+		label: 'All rights reserved',
+		url: '',
+	} );
+	assert.deepEqual(
+		getLicenseDisplay( 'all-rights-reserved', '', {
+			allRightsReserved: 'Alle Rechte vorbehalten',
+		} ),
+		{
+			key: 'all-rights-reserved',
+			label: 'Alle Rechte vorbehalten',
+			url: '',
+		}
+	);
+	assert.deepEqual(
+		getLicenseDisplay( 'custom', 'Quote &lt;freely&gt; with a link.' ),
+		{
+			key: 'custom',
+			label: 'Quote &lt;freely&gt; with a link.',
+			url: '',
+		}
+	);
+	assert.equal( getLicenseDisplay( 'custom', '   ' ), null );
+	assert.equal( getLicenseDisplay( 'custom', '&nbsp;' ), null );
+	assert.equal( getLicenseDisplay( '', 'ignored' ), null );
+
+	for ( const bad of [
+		'CC-BY-4.0',
+		'mit',
+		'javascript:alert(1)',
+		null,
+		4,
+	] ) {
+		assert.equal( normalizeLicense( bad ), '' );
+		assert.equal( getLicenseDisplay( bad, 'x' ), null );
+	}
+} );
+
+test( 'normalizeAttributes sanitizes every enum and flag before save', async () => {
+	const { normalizeAttributes, DEFAULT_LABELS } = await loadModel();
+
+	const safe = normalizeAttributes( {
+		instanceId: ' ab"c<d>-1 ',
+		heading: '  How it was made  ',
+		headingLevel: 9,
+		textLevel: '8',
+		mediaLevel: 3,
+		mediaNote: 42,
+		processNote: 'Reviewed.',
+		sourcesNote: null,
+		license: 'gpl',
+		licenseCustom: '  x ',
+		linkScale: 'yes',
+		collapsible: 1,
+		startOpen: true,
+	} );
+
+	assert.deepEqual( safe, {
+		instanceId: 'abcd-1',
+		heading: 'How it was made',
+		headingLevel: 2,
+		textLevel: '',
+		mediaLevel: '3',
+		mediaNote: '',
+		processNote: 'Reviewed.',
+		sourcesNote: '',
+		license: '',
+		licenseCustom: 'x',
+		linkScale: false,
+		labels: { ...DEFAULT_LABELS },
+		collapsible: false,
+		startOpen: false,
+	} );
+
+	const collapsed = normalizeAttributes( {
+		collapsible: true,
+		startOpen: true,
+	} );
+	assert.equal( collapsed.collapsible, true );
+	assert.equal( collapsed.startOpen, true );
+
+	assert.equal(
+		normalizeAttributes( { collapsible: false, startOpen: true } )
+			.startOpen,
+		false
+	);
+} );
+
+test( 'visible rows follow filled content only', async () => {
+	const { getVisibleRows } = await loadModel();
+
+	assert.deepEqual(
+		getVisibleRows( {
+			textLevel: '2',
+			mediaNote: '<strong> </strong>&nbsp;',
+			sourcesNote: '<a href="https://example.org">Docs</a>',
+			license: 'custom',
+			licenseCustom: '',
+			processNote: '',
+		} ),
+		{
+			text: true,
+			media: false,
+			sources: true,
+			license: false,
+			process: false,
+			any: true,
+		}
+	);
+
+	assert.equal( getVisibleRows( { mediaNote: 'Photo by me.' } ).media, true );
+	assert.equal( getVisibleRows( { mediaLevel: '0' } ).media, true );
+} );
+
+test( 'heading level, instance IDs, and text helpers stay in bounds', async () => {
+	const {
+		VALID_HEADING_LEVELS,
+		normalizeHeadingLevel,
+		normalizeInstanceId,
+		createInstanceId,
+		stripHtmlTags,
+		hasVisibleText,
+		AIL_SCALE_URL,
+		DEFAULT_HEADING,
+	} = await loadModel();
+
+	assert.deepEqual( VALID_HEADING_LEVELS, [ 2, 3, 4 ] );
+	assert.equal( normalizeHeadingLevel( '3' ), 3 );
+	assert.equal( normalizeHeadingLevel( 4 ), 4 );
+	assert.equal( normalizeHeadingLevel( 1 ), 2 );
+	assert.equal( normalizeHeadingLevel( 'h3' ), 2 );
+
+	assert.equal( normalizeInstanceId( '  a-1_b!@#  ' ), 'a-1_b' );
+	assert.equal( normalizeInstanceId( 'x'.repeat( 80 ) ).length, 64 );
+	assert.equal( normalizeInstanceId( null ), '' );
+
+	const a = createInstanceId();
+	const b = createInstanceId();
+	assert.match( a, /^[a-z0-9]+$/ );
+	assert.notEqual( a, b );
+
+	assert.equal( stripHtmlTags( '<em>Hi</em><br/>there&nbsp;' ), 'Hi there' );
+	assert.equal( hasVisibleText( '<span> </span>' ), false );
+	assert.equal( hasVisibleText( 'ok' ), true );
+
+	assert.equal(
+		AIL_SCALE_URL,
+		'https://danielmiessler.com/blog/ai-influence-level-ail'
+	);
+	assert.equal( DEFAULT_HEADING, 'How this post was made' );
+} );
+
+test( 'English fallback labels stay fixed because saved markup depends on them', async () => {
+	// Changing any of these strings changes save() output for blocks stored
+	// without labels, so a change here needs a block deprecation.
+	const { DEFAULT_LABELS } = await loadModel();
+	assert.deepEqual( { ...DEFAULT_LABELS }, {
+		rowText: 'Text',
+		rowMedia: 'Images and media',
+		rowSources: 'Tools and sources',
+		rowLicense: 'License',
+		level0: 'Human created, no AI involved',
+		level1: 'Human created, minor AI assistance',
+		level2: 'Human created, major AI augmentation',
+		level3: 'AI created, human full structure',
+		level4: 'AI created, human basic idea',
+		level5: 'AI created, human request',
+		level6: 'AI initiated, no human involvement',
+		hintText: 'Text',
+		hintMedia: 'Media',
+		hintFormat: '%1$s AIL %2$s',
+		levelFormat: 'AIL %1$s: %2$s',
+		levelFormatExpanded: 'AI Influence Level (AIL) %1$s: %2$s',
+		summary: 'Show details',
+		scaleLink: 'About the AI Influence Level scale',
+		allRightsReserved: 'All rights reserved',
+	} );
+} );
