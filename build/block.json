@@ -1,0 +1,154 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "post-colophon-block/colophon",
+  "version": "0.1.0",
+  "title": "Post Colophon",
+  "category": "text",
+  "icon": "info-outline",
+  "description": "Show how this post was made: AI involvement for text and media on the AI Influence Level scale, tools and sources, review process, and license.",
+  "keywords": [
+    "colophon",
+    "AI disclosure",
+    "AIL",
+    "provenance",
+    "credits",
+    "license"
+  ],
+  "textdomain": "post-colophon-block",
+  "attributes": {
+    "instanceId": {
+      "type": "string",
+      "default": ""
+    },
+    "hasInitialized": {
+      "type": "boolean",
+      "default": false
+    },
+    "heading": {
+      "type": "string",
+      "default": "How this post was made"
+    },
+    "headingLevel": {
+      "type": "number",
+      "enum": [
+        2,
+        3,
+        4
+      ],
+      "default": 2
+    },
+    "textLevel": {
+      "type": "string",
+      "enum": [
+        "",
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "default": ""
+    },
+    "mediaLevel": {
+      "type": "string",
+      "enum": [
+        "",
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "default": ""
+    },
+    "mediaNote": {
+      "type": "string",
+      "default": ""
+    },
+    "processNote": {
+      "type": "string",
+      "default": ""
+    },
+    "sourcesNote": {
+      "type": "string",
+      "default": ""
+    },
+    "license": {
+      "type": "string",
+      "enum": [
+        "",
+        "cc-by-4.0",
+        "cc-by-sa-4.0",
+        "cc-by-nc-4.0",
+        "cc-by-nd-4.0",
+        "cc0-1.0",
+        "all-rights-reserved",
+        "custom"
+      ],
+      "default": ""
+    },
+    "licenseCustom": {
+      "type": "string",
+      "default": ""
+    },
+    "linkScale": {
+      "type": "boolean",
+      "default": false
+    },
+    "collapsible": {
+      "type": "boolean",
+      "default": false
+    },
+    "startOpen": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "example": {
+    "attributes": {
+      "instanceId": "example",
+      "hasInitialized": true,
+      "textLevel": "1",
+      "mediaLevel": "4",
+      "mediaNote": "Header image made in Midjourney from my pencil sketch.",
+      "sourcesNote": "Drafted in iA Writer. Grammar pass in LanguageTool.",
+      "license": "cc-by-4.0",
+      "processNote": "I wrote every paragraph. An AI fixed typos, and I checked each change before publishing."
+    }
+  },
+  "supports": {
+    "html": false,
+    "anchor": true,
+    "align": [
+      "wide"
+    ],
+    "color": {
+      "background": true,
+      "text": true,
+      "link": true
+    },
+    "spacing": {
+      "margin": true,
+      "padding": true
+    },
+    "typography": {
+      "fontSize": true,
+      "lineHeight": true
+    },
+    "__experimentalBorder": {
+      "color": true,
+      "radius": true,
+      "width": true,
+      "style": true
+    }
+  },
+  "editorScript": "file:./index.js",
+  "editorStyle": "file:./index.css",
+  "style": "file:./style-index.css",
+  "viewScript": "file:./view.js"
+}

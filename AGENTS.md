@@ -15,7 +15,7 @@
 ## Core Architecture
 
 - Standalone WordPress Block Directory plugin providing one top-level block (`post-colophon-block/colophon`) with zero `wp-admin` menus, settings screens, external API calls, or companion plugin dependencies.
-- `save.js` serializes a semantic `<section>` with a heading (`h2`–`h4`) and a `<dl>` of disclosure rows, or a native `<details>`/`<summary>` when the author turns on collapsing, directly into `post_content`, so deactivating the plugin preserves every disclosure sentence. No PHP render callback and no front-end script.
+- `save.js` serializes a semantic `<section>` with a heading (`h2`–`h4`) and a `<dl>` of disclosure rows, or a native `<details>`/`<summary>` when the author turns on collapsing, directly into `post_content`, so deactivating the plugin preserves every disclosure sentence. No PHP render callback. The only front-end script is the print-expansion helper (`src/view.js`), which opens collapsed colophons before printing.
 - AI involvement labels follow the AI Influence Level (AIL) v2.0 scale, levels 0 to 6 (https://danielmiessler.com/blog/ai-influence-level-ail, updated 2026-10-24). Text and media carry separate levels; art never moves the text level.
 - Total shipped PHP outside `vendor/` must stay strictly under 10 KB to pass WordPress.org `Block_Plugin_Checker::check_php_size()` without warnings, and avoid forbidden Block Directory functions (`wp_localize_script`, `wp_add_inline_script`, `header`, `wp_redirect`, `wp_safe_redirect`, `add_shortcode`).
 - `build/` artifacts are tracked in git so direct Git installs and WordPress Playground blueprints work without a local build step.
