@@ -1,6 +1,6 @@
 <?php
 /**
- * Seeds demo posts for Post Colophon Block.
+ * Seeds demo posts for Trail Imprint – Post Colophon.
  *
  * Runs inside WordPress Playground blueprints or WP-CLI `eval-file`. The saved
  * markup below was produced by the block's own save() function.

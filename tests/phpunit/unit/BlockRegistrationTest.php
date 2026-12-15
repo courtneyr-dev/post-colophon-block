@@ -25,13 +25,13 @@ final class BlockRegistrationTest extends TestCase {
 	public function test_plugin_hooks_registration_on_init(): void {
 		$hooks = array_column( \PCB_Test_State::$actions, 'hook' );
 		$this->assertContains( 'init', $hooks );
-		$this->assertTrue( function_exists( 'pcb_register_block' ) );
-		$this->assertSame( '0.1.0', PCB_VERSION );
+		$this->assertTrue( function_exists( 'trail_imprint_register_block' ) );
+		$this->assertSame( '0.1.0', TRAIL_IMPRINT_VERSION );
 	}
 
 	public function test_registration_points_at_build_directory(): void {
 		\PCB_Test_State::$registered = [];
-		pcb_register_block();
+		trail_imprint_register_block();
 		$this->assertCount( 1, \PCB_Test_State::$registered );
 		$this->assertSame(
 			realpath( dirname( __DIR__, 3 ) . '/build' ),
@@ -43,7 +43,7 @@ final class BlockRegistrationTest extends TestCase {
 		$meta = $this->block_json();
 		$this->assertSame( 3, $meta['apiVersion'] );
 		$this->assertSame( 'post-colophon-block/colophon', $meta['name'] );
-		$this->assertSame( 'post-colophon-block', $meta['textdomain'] );
+		$this->assertSame( 'trail-imprint-post-colophon', $meta['textdomain'] );
 		$this->assertSame( 'text', $meta['category'] );
 		$this->assertArrayNotHasKey( 'parent', $meta );
 		$this->assertArrayNotHasKey( 'ancestor', $meta );

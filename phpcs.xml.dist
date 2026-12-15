@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<ruleset name="Post Colophon Block Coding Standards">
-	<description>WordPress Coding Standards for Post Colophon Block.</description>
+<ruleset name="Trail Imprint – Post Colophon Coding Standards">
+	<description>WordPress Coding Standards for Trail Imprint – Post Colophon.</description>
 
 	<!-- What to scan -->
 	<file>.</file>
@@ -58,7 +58,7 @@
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
-				<element value="post-colophon-block"/>
+				<element value="trail-imprint-post-colophon"/>
 			</property>
 		</properties>
 	</rule>
@@ -73,8 +73,8 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
 			<property name="prefixes" type="array">
-				<element value="pcb_"/>
-				<element value="PCB_"/>
+				<element value="trail_imprint_"/>
+				<element value="TRAIL_IMPRINT_"/>
 				<element value="post_colophon_block"/>
 				<element value="PostColophonBlock"/>
 			</property>

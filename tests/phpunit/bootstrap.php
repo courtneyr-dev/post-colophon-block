@@ -52,4 +52,4 @@ function register_block_type( $block_type, array $args = [] ): bool {
 	return true;
 }
 
-require_once dirname( __DIR__, 2 ) . '/post-colophon-block.php';
+require_once dirname( __DIR__, 2 ) . '/trail-imprint-post-colophon.php';

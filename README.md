@@ -1,6 +1,8 @@
-# Post Colophon Block
+# Trail Imprint – Post Colophon
 
 A WordPress Block Directory plugin that adds one block, `post-colophon-block/colophon`, for a per-post colophon: how the post was made, how much AI touched the text and the media, which tools and sources you used, and the license.
+
+If you activate both plugins, Post Colophon Block registers the block. Deactivate Post Colophon Block to use Trail Imprint. Existing posts keep the same block name and saved HTML.
 
 ## What it saves
 
@@ -18,7 +20,7 @@ The only front-end script is `src/view.js` (about 600 bytes). It opens collapsed
 
 ```bash
 npx wp-playground-cli server \
-  --mount-before-install="$PWD:/wordpress/wp-content/plugins/post-colophon-block" \
+  --mount-before-install="$PWD:/wordpress/wp-content/plugins/trail-imprint-post-colophon" \
   --blueprint=./tests/e2e/fixtures/e2e-blueprint.json
 ```
 
@@ -50,12 +52,14 @@ npm run test:e2e
 Build the WordPress.org ZIP outside the repository:
 
 ```bash
-npm run plugin-zip -- --out /path/to/post-colophon-block.zip
+npm run plugin-zip -- --out /path/to/trail-imprint-post-colophon.zip
 ```
 
 `build/` is tracked in git so Git installs and Playground blueprints work without a build step.
 
 ## Documentation
+
+- [Illustrated author guide source](docs/site/index.html)
 
 - [Accessibility (WCAG 2.2 AA)](docs/accessibility.md)
 - [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

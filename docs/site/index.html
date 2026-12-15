@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Add an AI disclosure to WordPress posts | Trail Imprint – Post Colophon</title>
+<meta name="description" content="Install the Post Colophon block, credit tools and sources, set separate AI levels for text and images, and preview a collapsible disclosure in WordPress.">
+<link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css">
+</head><body>
+<a class="skip" href="#guide">Skip to the guide</a>
+<header><p><img src="icon.png" alt="">Trail Imprint – Post Colophon<span>Author guide · Candidate 0.1.0</span></p></header>
+<div class="layout">
+<nav aria-label="Guide sections">
+<a href="#install">Install the plugin</a>
+<a href="#first">Add a colophon</a>
+<a href="#credit">Credit your sources</a>
+<a href="#read">Open the details</a>
+<a href="#theme">Design and language</a>
+<a href="#manage">Privacy and removal</a>
+<a href="#help">Troubleshooting</a>
+<a href="#source">Support and source</a>
+</nav>
+<main id="guide">
+<h1>How did you make this post?</h1>
+<p class="lead">Trail Imprint lets WordPress authors tell readers who wrote the text, how they made the images and where the facts came from.</p>
+<p>For example, you might draft a trail guide and generate a map illustration from a sketch. A colophon at the end of the post lets you describe those two decisions separately.</p>
+<h2 id="install">Install the plugin</h2>
+<p>You need WordPress 6.7 or later, PHP 8.2 or later, the block editor and permission to install plugins. The candidate lists testing through WordPress 7.2. It needs no companion plugin, account or API key.</p>
+<ol>
+<li>If you use the original Post Colophon Block preview, back up your site and deactivate that plugin first. On a test site, open <strong>Plugins → Add New Plugin → Upload Plugin</strong>. Choose the supplied <code>trail-imprint-post-colophon.zip</code>. If you have the source checkout instead, see <a href="#source">Build the package</a>.</li>
+<li>Choose <strong>Install Now</strong>, then <strong>Activate Plugin</strong>. Look for <strong>Trail Imprint – Post Colophon</strong> in your plugins list.</li>
+</ol>
+<h2 id="first">Add a colophon</h2>
+<ol>
+<li>Open a draft post. At the end of the post, open the block inserter, search for <strong>colophon</strong> and choose <strong>Post Colophon</strong>.</li>
+<li>In the block settings sidebar, open <strong>AI involvement</strong> (2). For this practice draft, choose <strong>AIL 2</strong> for <strong>Text level</strong> and <strong>AIL 4</strong> for <strong>Images and media level</strong>.</li>
+<li>In the block, add “I used my trail sketch to generate the header image.” Save the draft and preview it. Under <strong>How this post was made</strong>, look for two levels and your image note.</li>
+</ol>
+<figure><a href="2.png"><img src="2.png" width="1280" height="828" alt="Open full editor image with Text level set to 2 and Images and media level set to 4 in the Block sidebar."></a><figcaption>(2) The sidebar sets the levels. Write your explanation in the post itself.</figcaption></figure>
+<h2 id="credit">Credit your sources</h2>
+<p>Before publishing, replace the practice settings with your own account. You choose each AI Influence Level (AIL). The plugin doesn’t analyze the post. Both levels start at <strong>Not shown</strong>. AIL 0 explicitly means no AI involvement.</p>
+<details><summary>Compare all seven AIL levels</summary>
+<ul><li>0 · A person created the work without AI.</li><li>1 · A person created it with minor AI assistance.</li><li>2 · A person created it with major AI assistance.</li><li>3 · AI created it from a full structure a person supplied.</li><li>4 · AI created it from a person’s basic idea.</li><li>5 · AI created it at a person’s request.</li><li>6 · AI initiated it without human involvement.</li></ul></details>
+<p>In <strong>Tools and sources</strong>, name the data you used and link to the original source. In the process note, say what you checked. In <strong>License</strong>, choose a Creative Commons option, all rights reserved or custom wording. Leave the selection unset to omit the license. Preview the result (1).</p>
+<figure><a href="1.webp"><img src="1.webp" width="640" height="437" alt="Open full published example with a survey source link, CC BY 4.0 license and a note on checking two AI suggestions."></a><figcaption>(1) The author links a source and explains which paragraphs they rewrote.</figcaption></figure>
+<h2 id="read">Open the details</h2>
+<p>By default, readers see the full colophon. In <strong>Display</strong>, turn on <strong>Let readers collapse this</strong>. Leave <strong>Start open</strong> off to show a summary first (3). The editor always stays open.</p>
+<figure><a href="3.webp"><img src="3.webp" width="640" height="129" alt="Open full dark theme example showing the closed Show details control and Text AIL 1."></a><figcaption>(3) The heading and selected level remain visible while the rows are closed.</figcaption></figure>
+<p>In the post preview, press Tab until a focus outline surrounds <strong>Show details</strong> (5). The arrow points to the right while the disclosure is closed.</p>
+<figure><a href="focus1280.png"><picture><source media="(max-width: 36rem)" srcset="focus390.png" width="330" height="157"><img src="focus1280.png" width="646" height="129" alt="Open full keyboard example showing the outline around Show details and Text AIL 1."></picture></a><figcaption>(5) Keyboard focus stays on the summary. <a href="focus390.png">View the narrow layout with focus</a>.</figcaption></figure>
+<p>Press Enter or Space to reveal the rows (6). Here the author says they accepted 6 of 11 proofreading suggestions. Press the key again to close the disclosure.</p>
+<figure><a href="opened1280.png"><picture><source media="(max-width: 36rem)" srcset="opened390.png" width="330" height="386"><img src="opened1280.png" width="646" height="333" alt="Open full expanded example with a downward arrow, minor AI assistance, a license requesting a link back and the author’s proofreading note."></picture></a><figcaption>(6) The same summary now sits above the text level, license and review note. <a href="opened390.png">View the narrow layout with details open</a>.</figcaption></figure>
+<p>The browser provides this control without JavaScript. A small script opens closed rows for printing and restores them afterward. Check print preview before printing.</p>
+<h2 id="theme">Design and language</h2>
+<p>The heading starts at H2. Use <strong>Display → Heading level</strong> to choose H3 or H4 if the colophon sits inside a section. Keep the heading to give the region a name. The rows form a description list.</p>
+<p>Use the block’s style controls for colors, spacing and typography where your theme supports them. Check the text, links and keyboard focus against the background in each theme mode and at narrow widths.</p>
+<p>The block saves labels in the editor language available at insertion. Changing the site language later keeps those labels (4). To replace them, insert a new block with the right translation active, copy your content and compare the preview before removing the old one.</p>
+<figure><a href="4.webp"><img src="4.webp" width="640" height="227" alt="Open full right-to-left example with an Arabic heading and note alongside saved English Text and License labels."></a><figcaption>(4) The terms appear on the right. Layout direction and saved language are separate.</figcaption></figure>
+<h2 id="manage">Privacy and removal</h2>
+<p>WordPress stores the block attributes and HTML in the post. Treat every note as public when you publish. The plugin adds no separate table, endpoint, cookies or browser storage. It makes no service requests. Readers who follow a source, license or scale link visit that destination. <strong>Link to the AIL scale</strong> starts off.</p>
+<p>Before upgrading, back up the site and try the replacement ZIP on staging. Compare a saved post, its editor view and print preview. Deactivate Trail Imprint before restoring the previous package and backup if the content changes unexpectedly.</p>
+<p>Deactivating or deleting the plugin leaves saved HTML in place. The plugin’s styles, print helper and block editing controls go away. Reinstall and activate a compatible version to edit the block again. To remove a disclosure, delete its block and save the post. WordPress revisions and backups may retain earlier copies.</p>
+<h2 id="help">Troubleshooting</h2>
+<dl><dt>The inserter can’t find Post Colophon.</dt><dd>Check activation and the block editor’s allowed blocks. A source install needs <code>build/block.json</code>. Rebuild or install the packaged ZIP if it’s missing.</dd>
+<dt>A row disappeared.</dt><dd>Empty fields don’t print. Set a level or enter a note, then save and preview again. For a custom license, enter the wording in the block.</dd>
+<dt>The disclosure won’t close in the editor.</dt><dd>Test the post preview instead. If it opens on page load, check <strong>Start open</strong>.</dd></dl>
+<h2 id="source">Support and source</h2>
+<p>Candidate 0.1.0 introduces the block, separate AIL levels, credits, licenses and an optional disclosure. See the <a href="https://github.com/courtneyr-dev/post-colophon-block">source and README</a> for development checks and the changelog.</p>
+<h3>Build the package</h3>
+<p>From the candidate checkout with Node.js 22 or later and npm, run <code>npm ci</code>, <code>npm run build</code>, then <code>npm run plugin-zip -- --out ../trail-imprint-post-colophon.zip</code>. This produces a local build. The review package also includes listing edits.</p>
+<p>For help, report your WordPress, PHP and plugin versions, theme and steps to reproduce in the repository’s issue tracker. Report security problems privately through GitHub Security Advisories or the contact in SECURITY.md. Keep sensitive details out of public issues.</p>
+<a href="#guide">Back to the guide</a>
+</main></div><footer><p>Trail Imprint – Post Colophon · 0.1.0 · GPL-2.0-or-later</p></footer>
+</body></html>

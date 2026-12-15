@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions to Post Colophon Block are welcome.
+Contributions to Trail Imprint – Post Colophon are welcome.
 
 ## Development environment
 

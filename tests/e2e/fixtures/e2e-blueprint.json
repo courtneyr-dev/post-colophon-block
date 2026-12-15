@@ -8,11 +8,11 @@
 	"steps": [
 		{
 			"step": "activatePlugin",
-			"pluginPath": "post-colophon-block/post-colophon-block.php"
+			"pluginPath": "trail-imprint-post-colophon/trail-imprint-post-colophon.php"
 		},
 		{
 			"step": "runPHP",
-			"code": "<?php require '/wordpress/wp-load.php'; require_once WP_PLUGIN_DIR . '/post-colophon-block/examples/seed-demo.php'; pcb_seed_demo_posts(); if ( ! username_exists( 'author_e2e' ) ) { wp_insert_user( [ 'user_login' => 'author_e2e', 'user_pass' => 'password', 'user_email' => 'author@example.org', 'role' => 'author' ] ); } ?>"
+			"code": "<?php require '/wordpress/wp-load.php'; require_once WP_PLUGIN_DIR . '/trail-imprint-post-colophon/examples/seed-demo.php'; pcb_seed_demo_posts(); if ( ! username_exists( 'author_e2e' ) ) { wp_insert_user( [ 'user_login' => 'author_e2e', 'user_pass' => 'password', 'user_email' => 'author@example.org', 'role' => 'author' ] ); } ?>"
 		}
 	]
 }

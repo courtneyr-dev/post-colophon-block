@@ -150,7 +150,7 @@ function renderHint( parts ) {
 }
 
 /**
- * Static save serializer for Post Colophon Block.
+ * Static save serializer for Trail Imprint – Post Colophon.
  *
  * @param {Object} props            Block save props.
  * @param {Object} props.attributes Block attributes.

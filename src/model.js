@@ -1,5 +1,5 @@
 /**
- * Pure domain model for Post Colophon Block.
+ * Pure domain model for Trail Imprint – Post Colophon.
  * Zero WordPress runtime imports so the Node test runner executes it directly.
  */
 

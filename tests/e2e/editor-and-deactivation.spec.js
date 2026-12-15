@@ -3,7 +3,7 @@ const AxeBuilder = require( '@axe-core/playwright' ).default;
 
 const AXE_TAGS = [ 'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa' ];
 const BLOCK = '.wp-block-post-colophon-block-colophon';
-const PLUGIN_ROW = 'tr[data-plugin="post-colophon-block/post-colophon-block.php"]';
+const PLUGIN_ROW = 'tr[data-plugin="trail-imprint-post-colophon/trail-imprint-post-colophon.php"]';
 
 async function loginAs( page, username = 'admin', password = 'password' ) {
 	await page.goto( '/wp-login.php' );
@@ -121,8 +121,10 @@ async function setPluginActive( page, active ) {
 
 test.describe( 'Editor round trip, collapsible output, defaults, and deactivation', () => {
 	test.skip(
-		( { browserName } ) => browserName !== 'chromium',
-		'Admin post authoring and plugin deactivation mutate shared DB state; executed on Chromium.'
+		( { browserName } ) =>
+			browserName !== 'chromium' &&
+			process.env.ISOLATED_PLAYGROUND_BROWSER !== browserName,
+		'Admin post authoring and plugin deactivation mutate shared DB state; run each browser with its own Playground.'
 	);
 
 	test( 'saves text and media levels, notes, and license, then survives deactivation', async ( {
@@ -522,15 +524,15 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 				fake[ value ] = [ `ES ${ value }` ];
 			}
 			fake[ 'How this post was made' ] = [ 'ES heading' ];
-			window.wp.i18n.setLocaleData( fake, 'post-colophon-block' );
+			window.wp.i18n.setLocaleData( fake, 'trail-imprint-post-colophon' );
 			const translated = window.wp.i18n.__(
 				'Show details',
-				'post-colophon-block'
+				'trail-imprint-post-colophon'
 			);
 
 			const [ parsed ] = window.wp.blocks.parse( serialized );
 			const after = window.wp.blocks.getBlockContent( parsed );
-			window.wp.i18n.resetLocaleData( undefined, 'post-colophon-block' );
+			window.wp.i18n.resetLocaleData( undefined, 'trail-imprint-post-colophon' );
 			return {
 				translated,
 				isValid: parsed.isValid,

@@ -25,15 +25,15 @@ jobs:
 
       - name: Copy the files a release ships
         run: |
-          mkdir -p dist/post-colophon-block
-          rsync -rc --exclude-from=.distignore ./ dist/post-colophon-block/
-          test -f dist/post-colophon-block/post-colophon-block.php
-          test -f dist/post-colophon-block/build/block.json
-          test -f dist/post-colophon-block/readme.txt
-          find dist/post-colophon-block -type f | sort
+          mkdir -p dist/trail-imprint-post-colophon
+          rsync -rc --exclude-from=.distignore ./ dist/trail-imprint-post-colophon/
+          test -f dist/trail-imprint-post-colophon/trail-imprint-post-colophon.php
+          test -f dist/trail-imprint-post-colophon/build/block.json
+          test -f dist/trail-imprint-post-colophon/readme.txt
+          find dist/trail-imprint-post-colophon -type f | sort
 
       - name: Run Plugin Check
         uses: wordpress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
         with:
-          build-dir: dist/post-colophon-block
-          slug: post-colophon-block
+          build-dir: dist/trail-imprint-post-colophon
+          slug: trail-imprint-post-colophon

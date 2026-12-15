@@ -8,13 +8,25 @@ import { LICENSES } from './model';
  */
 export function getLevelLabels() {
 	return {
-		0: __( 'Human created, no AI involved', 'post-colophon-block' ),
-		1: __( 'Human created, minor AI assistance', 'post-colophon-block' ),
-		2: __( 'Human created, major AI augmentation', 'post-colophon-block' ),
-		3: __( 'AI created, human full structure', 'post-colophon-block' ),
-		4: __( 'AI created, human basic idea', 'post-colophon-block' ),
-		5: __( 'AI created, human request', 'post-colophon-block' ),
-		6: __( 'AI initiated, no human involvement', 'post-colophon-block' ),
+		0: __( 'Human created, no AI involved', 'trail-imprint-post-colophon' ),
+		1: __(
+			'Human created, minor AI assistance',
+			'trail-imprint-post-colophon'
+		),
+		2: __(
+			'Human created, major AI augmentation',
+			'trail-imprint-post-colophon'
+		),
+		3: __(
+			'AI created, human full structure',
+			'trail-imprint-post-colophon'
+		),
+		4: __( 'AI created, human basic idea', 'trail-imprint-post-colophon' ),
+		5: __( 'AI created, human request', 'trail-imprint-post-colophon' ),
+		6: __(
+			'AI initiated, no human involvement',
+			'trail-imprint-post-colophon'
+		),
 	};
 }
 
@@ -25,27 +37,33 @@ export function getLevelLabels() {
  */
 export function getLevelRules() {
 	return {
-		0: __( 'Nothing in the text came from an AI.', 'post-colophon-block' ),
+		0: __(
+			'Nothing in the text came from an AI.',
+			'trail-imprint-post-colophon'
+		),
 		1: __(
 			'An AI only tidied the text (proofreading, grammar, transcript cleanup).',
-			'post-colophon-block'
+			'trail-imprint-post-colophon'
 		),
-		2: __( 'An AI added to text a human wrote.', 'post-colophon-block' ),
+		2: __(
+			'An AI added to text a human wrote.',
+			'trail-imprint-post-colophon'
+		),
 		3: __(
 			'An AI wrote it inside a structure a human fully laid out.',
-			'post-colophon-block'
+			'trail-imprint-post-colophon'
 		),
 		4: __(
 			'An AI wrote it from a basic idea a human brought.',
-			'post-colophon-block'
+			'trail-imprint-post-colophon'
 		),
 		5: __(
 			'A human asked for it, and the AI came up with the idea.',
-			'post-colophon-block'
+			'trail-imprint-post-colophon'
 		),
 		6: __(
 			'Nobody asked; the AI decided the piece should exist.',
-			'post-colophon-block'
+			'trail-imprint-post-colophon'
 		),
 	};
 }
@@ -57,10 +75,10 @@ export function getLevelRules() {
  */
 export function getRowLabels() {
 	return {
-		text: __( 'Text', 'post-colophon-block' ),
-		media: __( 'Images and media', 'post-colophon-block' ),
-		sources: __( 'Tools and sources', 'post-colophon-block' ),
-		license: __( 'License', 'post-colophon-block' ),
+		text: __( 'Text', 'trail-imprint-post-colophon' ),
+		media: __( 'Images and media', 'trail-imprint-post-colophon' ),
+		sources: __( 'Tools and sources', 'trail-imprint-post-colophon' ),
+		license: __( 'License', 'trail-imprint-post-colophon' ),
 	};
 }
 
@@ -90,25 +108,28 @@ export function getLocaleLabels() {
 		level5: levels[ 5 ],
 		level6: levels[ 6 ],
 		/* translators: Prefix for the text level in the collapsed summary, as in "Text AIL 2". */
-		hintText: __( 'Text', 'post-colophon-block' ),
+		hintText: __( 'Text', 'trail-imprint-post-colophon' ),
 		/* translators: Prefix for the images and media level in the collapsed summary, as in "Media AIL 4". */
-		hintMedia: __( 'Media', 'post-colophon-block' ),
+		hintMedia: __( 'Media', 'trail-imprint-post-colophon' ),
 		/* translators: Collapsed summary hint. 1: "Text" or "Media", 2: AIL level number from 0 to 6. */
-		hintFormat: __( '%1$s AIL %2$s', 'post-colophon-block' ),
+		hintFormat: __( '%1$s AIL %2$s', 'trail-imprint-post-colophon' ),
 		/* translators: Level row text after the first use of the acronym. 1: AIL level number from 0 to 6, 2: level name. */
-		levelFormat: __( 'AIL %1$s: %2$s', 'post-colophon-block' ),
+		levelFormat: __( 'AIL %1$s: %2$s', 'trail-imprint-post-colophon' ),
 		/* translators: Level row text on first use, spelling out the acronym. 1: AIL level number from 0 to 6, 2: level name. */
 		levelFormatExpanded: __(
 			'AI Influence Level (AIL) %1$s: %2$s',
-			'post-colophon-block'
+			'trail-imprint-post-colophon'
 		),
 		/* translators: Text of the control that opens a collapsed colophon. */
-		summary: __( 'Show details', 'post-colophon-block' ),
+		summary: __( 'Show details', 'trail-imprint-post-colophon' ),
 		scaleLink: __(
 			'About the AI Influence Level scale',
-			'post-colophon-block'
+			'trail-imprint-post-colophon'
 		),
-		allRightsReserved: __( 'All rights reserved', 'post-colophon-block' ),
+		allRightsReserved: __(
+			'All rights reserved',
+			'trail-imprint-post-colophon'
+		),
 	} );
 }
 
@@ -141,8 +162,8 @@ export function getLicenseLabels() {
 		'cc0-1.0': LICENSES[ 'cc0-1.0' ].label,
 		'all-rights-reserved': __(
 			'All rights reserved',
-			'post-colophon-block'
+			'trail-imprint-post-colophon'
 		),
-		custom: __( 'Custom', 'post-colophon-block' ),
+		custom: __( 'Custom', 'trail-imprint-post-colophon' ),
 	};
 }

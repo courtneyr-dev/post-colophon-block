@@ -15,7 +15,7 @@
 		"credits",
 		"license"
 	],
-	"textdomain": "post-colophon-block",
+	"textdomain": "trail-imprint-post-colophon",
 	"attributes": {
 		"instanceId": {
 			"type": "string",
