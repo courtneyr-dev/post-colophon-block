@@ -101,7 +101,7 @@ Unminified JavaScript, CSS, build configuration (`src/`, `package.json`), and th
 
 Build the compiled assets with `@wordpress/scripts`:
 
-    git checkout 87ae9dcdb08ac71c47be1962762a7e9b7029baef
+    git checkout 7d2920cba2bf60af2b2c57e9dad7fe286f159964
     npm ci && npm run build
 
 == Changelog ==
