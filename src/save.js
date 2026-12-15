@@ -3,6 +3,7 @@ import { Fragment } from '@wordpress/element';
 import {
 	AIL_SCALE_URL,
 	REVIEW_FIELDS,
+	disclosureDetails,
 	formatLevelText,
 	getLicenseDisplay,
 	getSummaryHintParts,
@@ -129,7 +130,15 @@ function renderBody( safe, rows ) {
 							className="pcb-row pcb-row--disclosure"
 						>
 							<dt className="pcb-term">{ item.title }</dt>
-							<dd className="pcb-desc">{ item.text }</dd>
+							<dd className="pcb-desc">
+								{ disclosureDetails( item, labels ) && (
+									<span className="pcb-relationship">
+										{ disclosureDetails( item, labels ) }
+										<br />
+									</span>
+								) }
+								{ item.text }
+							</dd>
 						</div>
 					) ) }
 				</dl>

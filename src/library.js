@@ -2,19 +2,26 @@ import {
 	Button,
 	CheckboxControl,
 	PanelBody,
+	SelectControl,
 	TextControl,
 	TextareaControl,
 } from '@wordpress/components';
+import { getLocaleLabels } from './i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
 import apiFetch from '@wordpress/api-fetch';
 import { useState, useEffect } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { createInstanceId, normalizeDisclosures } from './model';
+import {
+	createInstanceId,
+	disclosureTypes,
+	disclosureDetails,
+	normalizeDisclosures,
+} from './model';
 
 const scope = 'trail-imprint-post-colophon';
 const empty = { id: '', title: '', text: '' };
 
-export default function Library( { selected, onChange } ) {
+export default function Library( { selected, onChange, clientId } ) {
 	const raw = useSelect(
 		( select ) => select( 'core/preferences' ).get( scope, 'library' ),
 		[]
@@ -93,12 +100,46 @@ export default function Library( { selected, onChange } ) {
 		set( scope, 'library', next );
 		verify( next );
 	};
+	const types = disclosureTypes(
+		[
+			__( 'Board service and leadership', 'trail-imprint-post-colophon' ),
+			__( 'Employment', 'trail-imprint-post-colophon' ),
+			__( 'Clients and consulting', 'trail-imprint-post-colophon' ),
+			__( 'Advisory roles', 'trail-imprint-post-colophon' ),
+			__( 'Membership and volunteering', 'trail-imprint-post-colophon' ),
+			__( 'Sponsorships and grants', 'trail-imprint-post-colophon' ),
+			__(
+				'Affiliate links and referrals',
+				'trail-imprint-post-colophon'
+			),
+			__(
+				'Gifts, travel and review copies',
+				'trail-imprint-post-colophon'
+			),
+			__( 'Ownership and investments', 'trail-imprint-post-colophon' ),
+			__( 'Personal relationships', 'trail-imprint-post-colophon' ),
+			__(
+				'Project contributions and maintainership',
+				'trail-imprint-post-colophon'
+			),
+		],
+		entries
+	);
+	const detailLabels = getLocaleLabels();
+	const invalidDates = draft.start && draft.end && draft.end < draft.start;
+	const listId = 'pcb-types-' + clientId;
 	const save = () => {
-		const entry = {
-			id: draft.id || createInstanceId(),
-			title: draft.title.trim(),
-			text: draft.text.trim(),
-		};
+		const [ entry ] = normalizeDisclosures( [
+			{
+				...draft,
+				id: draft.id || createInstanceId(),
+				title: draft.title.trim(),
+				text: draft.text.trim(),
+			},
+		] );
+		if ( ! entry || invalidDates ) {
+			return;
+		}
 		update(
 			draft.id
 				? entries.map( ( item ) =>
@@ -137,7 +178,12 @@ export default function Library( { selected, onChange } ) {
 					<div className="pcb-disclosure-item" key={ entry.id }>
 						<CheckboxControl
 							label={ entry.title }
-							help={ entry.text }
+							help={ [
+								disclosureDetails( entry, detailLabels ),
+								entry.text,
+							]
+								.filter( Boolean )
+								.join( ' — ' ) }
 							checked={ !! copy }
 							onChange={ ( checked ) =>
 								checked
@@ -146,8 +192,8 @@ export default function Library( { selected, onChange } ) {
 							}
 						/>
 						{ copy &&
-							( copy.title !== entry.title ||
-								copy.text !== entry.text ) && (
+							JSON.stringify( copy ) !==
+								JSON.stringify( entry ) && (
 								<Button
 									variant="secondary"
 									onClick={ () =>
@@ -258,6 +304,21 @@ export default function Library( { selected, onChange } ) {
 					: __( 'New disclosure', 'trail-imprint-post-colophon' ) }
 			</p>
 			<TextControl
+				label={ __( 'Disclosure type', 'trail-imprint-post-colophon' ) }
+				list={ listId }
+				value={ draft.type || '' }
+				onChange={ ( type ) => edit( { ...draft, type } ) }
+				help={ __(
+					'Choose a suggestion or type your own. Saved types appear as suggestions in your library.',
+					'trail-imprint-post-colophon'
+				) }
+			/>
+			<datalist id={ listId }>
+				{ types.map( ( type ) => (
+					<option key={ type } value={ type } />
+				) ) }
+			</datalist>
+			<TextControl
 				label={ __(
 					'Relationship or topic',
 					'trail-imprint-post-colophon'
@@ -265,6 +326,63 @@ export default function Library( { selected, onChange } ) {
 				value={ draft.title }
 				onChange={ ( title ) => edit( { ...draft, title } ) }
 			/>
+			<TextControl
+				label={ __( 'Organization', 'trail-imprint-post-colophon' ) }
+				value={ draft.organization || '' }
+				onChange={ ( organization ) =>
+					edit( { ...draft, organization } )
+				}
+			/>
+			<TextControl
+				label={ __( 'Role', 'trail-imprint-post-colophon' ) }
+				value={ draft.role || '' }
+				onChange={ ( role ) => edit( { ...draft, role } ) }
+			/>
+			<SelectControl
+				label={ __(
+					'Relationship status',
+					'trail-imprint-post-colophon'
+				) }
+				value={ draft.status || '' }
+				options={ [
+					{
+						label: __( 'Not shown', 'trail-imprint-post-colophon' ),
+						value: '',
+					},
+					...Array.from(
+						new Set(
+							[
+								__( 'Current', 'trail-imprint-post-colophon' ),
+								__( 'Former', 'trail-imprint-post-colophon' ),
+								draft.status,
+							].filter( Boolean )
+						)
+					).map( ( label ) => ( { label, value: label } ) ),
+				] }
+				onChange={ ( nextStatus ) =>
+					edit( { ...draft, status: nextStatus } )
+				}
+			/>
+			<TextControl
+				type="date"
+				label={ __( 'Start date', 'trail-imprint-post-colophon' ) }
+				value={ draft.start || '' }
+				onChange={ ( start ) => edit( { ...draft, start } ) }
+			/>
+			<TextControl
+				type="date"
+				label={ __( 'End date', 'trail-imprint-post-colophon' ) }
+				value={ draft.end || '' }
+				onChange={ ( end ) => edit( { ...draft, end } ) }
+			/>
+			{ invalidDates && (
+				<p role="alert">
+					{ __(
+						'End date must be on or after the start date.',
+						'trail-imprint-post-colophon'
+					) }
+				</p>
+			) }
 			<TextareaControl
 				label={ __( 'Disclosure text', 'trail-imprint-post-colophon' ) }
 				value={ draft.text }
@@ -272,7 +390,11 @@ export default function Library( { selected, onChange } ) {
 			/>
 			<Button
 				variant="primary"
-				disabled={ ! draft.title.trim() || ! draft.text.trim() }
+				disabled={
+					!! invalidDates ||
+					! draft.title.trim() ||
+					! draft.text.trim()
+				}
 				onClick={ save }
 			>
 				{ draft.id

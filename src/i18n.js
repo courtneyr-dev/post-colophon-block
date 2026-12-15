@@ -101,6 +101,8 @@ export function getLocaleLabels() {
 		rowSources: rows.sources,
 		reviewer: __( 'Reviewed by', 'trail-imprint-post-colophon' ),
 		reviewDate: __( 'Review date', 'trail-imprint-post-colophon' ),
+		startDate: __( 'Start date', 'trail-imprint-post-colophon' ),
+		endDate: __( 'End date', 'trail-imprint-post-colophon' ),
 		testedVersion: __(
 			'WordPress version tested',
 			'trail-imprint-post-colophon'

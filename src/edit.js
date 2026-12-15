@@ -27,6 +27,7 @@ import {
 	VALID_LICENSES,
 	createInstanceId,
 	REVIEW_FIELDS,
+	disclosureDetails,
 	formatLevelText,
 	getLicenseDisplay,
 	normalizeDisclosures,
@@ -450,6 +451,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					} ) }
 				</PanelBody>
 				<Library
+					clientId={ clientId }
 					selected={ disclosures }
 					onChange={ ( items ) =>
 						setAttributes( { disclosures: items } )
@@ -604,7 +606,18 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 							className="pcb-row pcb-row--disclosure"
 						>
 							<dt className="pcb-term">{ item.title }</dt>
-							<dd className="pcb-desc">{ item.text }</dd>
+							<dd className="pcb-desc">
+								{ disclosureDetails( item, savedLabels ) && (
+									<span className="pcb-relationship">
+										{ disclosureDetails(
+											item,
+											savedLabels
+										) }
+										<br />
+									</span>
+								) }
+								{ item.text }
+							</dd>
 						</div>
 					) ) }
 				</dl>

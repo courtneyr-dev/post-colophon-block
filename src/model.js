@@ -93,6 +93,36 @@ export const VALID_HEADING_LEVELS = Object.freeze( [ 2, 3, 4 ] );
 
 export const DEFAULT_HEADING = 'How this post was made';
 
+export function disclosureTypes( suggestions, entries ) {
+	const choices = new Map();
+	for ( const label of [
+		...suggestions,
+		...entries.map( ( item ) => item.type ),
+	] ) {
+		if ( typeof label !== 'string' || ! label.trim() ) {
+			continue;
+		}
+		const key = label.trim().toLowerCase();
+		if ( ! choices.has( key ) ) {
+			choices.set( key, label.trim() );
+		}
+	}
+	return Array.from( choices.values() );
+}
+
+export function disclosureDetails( item, labels = DEFAULT_LABELS ) {
+	return [
+		item.type,
+		item.organization,
+		item.role,
+		item.status,
+		item.start && `${ labels.startDate } ${ item.start }`,
+		item.end && `${ labels.endDate } ${ item.end }`,
+	]
+		.filter( Boolean )
+		.join( ' · ' );
+}
+
 export function normalizeDisclosures( raw ) {
 	const seen = new Set();
 	const result = [];
@@ -110,7 +140,21 @@ export function normalizeDisclosures( raw ) {
 			continue;
 		}
 		seen.add( item.id );
+		const details = {};
+		for ( const key of [
+			'type',
+			'organization',
+			'role',
+			'status',
+			'start',
+			'end',
+		] ) {
+			if ( typeof item[ key ] === 'string' && item[ key ].trim() ) {
+				details[ key ] = item[ key ].trim();
+			}
+		}
 		result.push( {
+			...details,
 			id: item.id,
 			title: item.title.trim(),
 			text: item.text.trim(),
@@ -138,6 +182,8 @@ export const DEFAULT_LABELS = Object.freeze( {
 	rowSources: 'Tools and sources',
 	reviewer: 'Reviewed by',
 	reviewDate: 'Review date',
+	startDate: 'Start date',
+	endDate: 'End date',
 	testedVersion: 'WordPress version tested',
 	verifiedSteps: 'What the reviewer verified',
 	rowLicense: 'License',

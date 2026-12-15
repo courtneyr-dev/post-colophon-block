@@ -645,10 +645,11 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 				const patterns = page.getByRole( 'dialog', {
 					name: 'Choose a pattern',
 				} );
-				if ( await patterns.isVisible() )
+				if ( await patterns.isVisible() ) {
 					await patterns
 						.getByRole( 'button', { name: 'Close', exact: true } )
 						.click();
+				}
 				await frame
 					.getByRole( 'textbox', { name: 'Add title' } )
 					.fill( title );
@@ -734,5 +735,69 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		await start( 'Other author' );
 		await expect( label( 'Relationship or topic' ) ).toBeVisible();
 		await expect( button( 'Edit Employment' ) ).toHaveCount( 0 );
+	} );
+	test( 'custom types survive reload and distinguish two board roles', async ( {
+		page,
+	} ) => {
+		test.setTimeout( 120000 );
+		await loginAs( page );
+		const frame = await openNewPost( page, 'Board disclosures' );
+		await insertColophonBlock( page );
+		const openLibrary = async () => {
+			await openBlockSidebar( page );
+			await openPanel( page, 'Disclosure library' );
+		};
+		await openLibrary();
+		const field = ( name ) => page.getByLabel( name, { exact: true } );
+		const add = page.getByRole( 'button', {
+			name: 'Add to library',
+			exact: true,
+		} );
+		const type = field( 'Disclosure type' );
+		const group = 'Local stewardship';
+		await expect(
+			page.locator(
+				'datalist option[value="Board service and leadership"]'
+			)
+		).toHaveCount( 1 );
+		for ( const title of [
+			'Example Arts Council',
+			'Example Music Council',
+		] ) {
+			await type.fill( group );
+			await field( 'Relationship or topic' ).fill( title );
+			await field( 'Role' ).fill( 'Trustee' );
+			await field( 'Disclosure text' ).fill( 'I served on this board.' );
+			await field( 'Start date' ).fill( '2025-02-01' );
+			await field( 'End date' ).fill( '2025-01-01' );
+			await expect( add ).toBeDisabled();
+			await field( 'End date' ).fill( '2025-12-01' );
+			await add.click();
+			await field( title ).check();
+		}
+		await expect(
+			page.getByText( 'Saved to your account.', { exact: true } )
+		).toBeVisible();
+		const url = await publishCurrentPost( page );
+		await page.reload();
+		await waitForEditorReady( page );
+		const rows = frame.locator( '.pcb-row--disclosure' );
+		await expect( rows ).toHaveCount( 2 );
+		await assertNoBlockRecoveryWarning( frame );
+		await rows.first().click();
+		await openLibrary();
+		await expect(
+			page.locator( 'datalist option[value="Local stewardship"]' )
+		).toHaveCount( 1 );
+		await page.goto( url );
+		const published = page.locator( '.pcb-row--disclosure' );
+		await expect( published.locator( 'dt' ) ).toHaveText( [
+			'Example Arts Council',
+			'Example Music Council',
+		] );
+		await expect( published.locator( 'dd' ) ).toHaveText( [
+			/Local stewardship.*Trustee.*Start date 2025-02-01.*End date 2025-12-01/,
+			/Local stewardship.*Trustee.*Start date 2025-02-01.*End date 2025-12-01/,
+		] );
 	} );
 } );

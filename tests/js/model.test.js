@@ -424,6 +424,8 @@ test( 'English fallback labels stay fixed because saved markup depends on them',
 			rowSources: 'Tools and sources',
 			reviewer: 'Reviewed by',
 			reviewDate: 'Review date',
+			startDate: 'Start date',
+			endDate: 'End date',
 			testedVersion: 'WordPress version tested',
 			verifiedSteps: 'What the reviewer verified',
 			rowLicense: 'License',
@@ -477,4 +479,26 @@ test( 'disclosure snapshots keep only valid plain-text pairs and distinct IDs', 
 	);
 	assert.equal( getVisibleRows( { disclosures: [ item ] } ).any, true );
 	assert.equal( getVisibleRows( { disclosures: 'bad' } ).any, false );
+} );
+
+test( 'custom disclosure types and independent board roles survive a round trip', async () => {
+	const { disclosureTypes, disclosureDetails, normalizeDisclosures } = await loadModel();
+	const legacy = { id: 'old', title: 'Employment', text: 'Employee' };
+	const current = { id: 'one', title: 'Council', text: 'I serve on the board.', type: 'Community stewardship', role: 'Vice president', organization: 'Example Council', status: 'Current', start: '2025-01-01' };
+	const former = { ...current, id: 'two', title: 'Guild', organization: 'Example Guild', status: 'Former', end: '2026-01-01' };
+	const saved = normalizeDisclosures( [ legacy, current, former ] );
+	assert.deepEqual( saved, [ legacy, current, former ] );
+	assert.equal( disclosureDetails( legacy ), '' );
+	assert.deepEqual( disclosureTypes( [ 'Employment', 'Board service and leadership' ], saved ), [ 'Employment', 'Board service and leadership', 'Community stewardship' ] );
+	assert.match( disclosureDetails( former ), /Example Guild.*Former.*2026-01-01/ );
+	assert.equal( disclosureTypes( [], [] ).length, 0 );
+} );
+
+test( 'single disclosure dates keep their meaning in saved labels', async () => {
+ const { disclosureDetails, normalizeLabels } = await loadModel();
+ const date = '2025-01-01';
+ assert.equal( disclosureDetails( { start: date } ), 'Start date 2025-01-01' );
+ assert.equal( disclosureDetails( { end: date } ), 'End date 2025-01-01' );
+ const labels = normalizeLabels( { startDate: 'Inicio', endDate: 'Fin' } );
+ assert.equal( disclosureDetails( { start: date, end: date }, labels ), 'Inicio 2025-01-01 · Fin 2025-01-01' );
 } );
