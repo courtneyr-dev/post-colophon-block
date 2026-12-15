@@ -15,6 +15,7 @@
 <a href="#credit">Credit your sources</a>
 <a href="#read">Open the details</a>
 <a href="#theme">Design and language</a>
+<a href="#library">Disclosure library</a>
 <a href="#manage">Privacy and removal</a>
 <a href="#help">Troubleshooting</a>
 <a href="#source">Support and source</a>
@@ -42,6 +43,9 @@
 <ul><li>0 · A person created the work without AI.</li><li>1 · A person created it with minor AI assistance.</li><li>2 · A person created it with major AI assistance.</li><li>3 · AI created it from a full structure a person supplied.</li><li>4 · AI created it from a person’s basic idea.</li><li>5 · AI created it at a person’s request.</li><li>6 · AI initiated it without human involvement.</li></ul></details>
 <p>In <strong>Tools and sources</strong>, name the data you used and link to the original source. In the process note, say what you checked. In <strong>License</strong>, choose a Creative Commons option, all rights reserved or custom wording. Leave the selection unset to omit the license. Preview the result (1).</p>
 <figure><a href="1.webp"><img src="1.webp" width="640" height="437" alt="Open full published example with a survey source link, CC BY 4.0 license and a note on checking two AI suggestions."></a><figcaption>(1) The author links a source and explains which paragraphs they rewrote.</figcaption></figure>
+<h2 id="documentation">Record a human review for WordPress.org Docs</h2>
+<p>For a WordPress.org Docs article about the Image block, open Human review in the Post Colophon block settings. Enter the reviewer’s public name under Reviewed by, the Review date, the WordPress version tested and What the reviewer verified. For example, “I changed the alt text, saved the post and checked the published image.” Leave unknown fields blank. These public details describe a check you performed. The block does not verify it for you.</p>
+<figure><img src="5.png" width="640" height="292" alt="Alex and Sam reviewed WordPress 7.1 image instructions on December 14, 2026."><figcaption>The review records the steps the reviewers checked.</figcaption></figure>
 <h2 id="read">Open the details</h2>
 <p>By default, readers see the full colophon. In <strong>Display</strong>, turn on <strong>Let readers collapse this</strong>. Leave <strong>Start open</strong> off to show a summary first (3). The editor always stays open.</p>
 <figure><a href="3.webp"><img src="3.webp" width="640" height="129" alt="Open full dark theme example showing the closed Show details control and Text AIL 1."></a><figcaption>(3) The heading and selected level remain visible while the rows are closed.</figcaption></figure>
@@ -55,8 +59,13 @@
 <p>Use the block’s style controls for colors, spacing and typography where your theme supports them. Check the text, links and keyboard focus against the background in each theme mode and at narrow widths.</p>
 <p>The block saves labels in the editor language available at insertion. Changing the site language later keeps those labels (4). To replace them, insert a new block with the right translation active, copy your content and compare the preview before removing the old one.</p>
 <figure><a href="4.webp"><img src="4.webp" width="640" height="227" alt="Open full right-to-left example with an Arabic heading and note alongside saved English Text and License labels."></a><figcaption>(4) The terms appear on the right. Layout direction and saved language are separate.</figcaption></figure>
+<h2 id="library">Reuse disclosures across posts</h2>
+<p>Save disclosures about employment, sponsorships, affiliate links or advisory roles in your WordPress account. In the Post Colophon block settings, open Disclosure library. Enter a relationship or topic and the disclosure text. Choose Add to library. Wait for “Saved to your account” before leaving the editor. If the save is unconfirmed, choose Retry account save. Check the entries that apply to this article. Only selected copies appear in the block.</p>
+<figure><img src="6.png" alt="Disclosure library with Employment checked and Sponsorship unchecked."><figcaption>The editor confirms the library was saved to the author’s account.</figcaption></figure>
+<h3>Publish a full disclosures page</h3>
+<p>For a Disclosures page, insert Post Colophon, change its heading to Disclosures and choose Use all and refresh copies. Check the result before publishing. Repeat that step and save the page after adding or editing entries. To refresh a single entry, choose Update this copy. Removing an entry from your library leaves published copies intact. Uncheck the saved copy on each affected page and save it to remove it.</p>
 <h2 id="manage">Privacy and removal</h2>
-<p>WordPress stores the block attributes and HTML in the post. Treat every note as public when you publish. The plugin adds no separate table, endpoint, cookies or browser storage. It makes no service requests. Readers who follow a source, license or scale link visit that destination. <strong>Link to the AIL scale</strong> starts off.</p>
+<p>WordPress stores the block attributes and HTML in the post. Treat every note as public when you publish. Trail Imprint checks your account save through the built-in WordPress user API. WordPress stores the library in your editor preferences and can keep a recovery copy in the browser. Use public wording and keep confidential information out. Clearing editor preferences may remove your library. Remove unwanted entries before deleting the plugin. Selected text becomes part of the post and may remain in revisions and backups. The plugin adds no custom REST endpoint or external service. Readers who follow a source, license or scale link visit that destination. <strong>Link to the AIL scale</strong> starts off.</p>
 <p>Before upgrading, back up the site and try the replacement ZIP on staging. Compare a saved post, its editor view and print preview. Deactivate Trail Imprint before restoring the previous package and backup if the content changes unexpectedly.</p>
 <p>Deactivating or deleting the plugin leaves saved HTML in place. The plugin’s styles, print helper and block editing controls go away. Reinstall and activate a compatible version to edit the block again. To remove a disclosure, delete its block and save the post. WordPress revisions and backups may retain earlier copies.</p>
 <h2 id="help">Troubleshooting</h2>

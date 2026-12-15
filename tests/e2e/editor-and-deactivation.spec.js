@@ -3,7 +3,8 @@ const AxeBuilder = require( '@axe-core/playwright' ).default;
 
 const AXE_TAGS = [ 'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa' ];
 const BLOCK = '.wp-block-post-colophon-block-colophon';
-const PLUGIN_ROW = 'tr[data-plugin="trail-imprint-post-colophon/trail-imprint-post-colophon.php"]';
+const PLUGIN_ROW =
+	'tr[data-plugin="trail-imprint-post-colophon/trail-imprint-post-colophon.php"]';
 
 async function loginAs( page, username = 'admin', password = 'password' ) {
 	await page.goto( '/wp-login.php' );
@@ -47,7 +48,9 @@ async function openNewPost( page, title ) {
 }
 
 async function insertColophonBlock( page, useKeyboard = false ) {
-	const blocks = page.frameLocator( 'iframe[name="editor-canvas"]' ).locator( BLOCK );
+	const blocks = page
+		.frameLocator( 'iframe[name="editor-canvas"]' )
+		.locator( BLOCK );
 	const before = await blocks.count();
 	const inserterButton = page.locator(
 		'button.editor-document-tools__inserter-toggle'
@@ -365,17 +368,15 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		await expect(
 			wrapper.locator( `:scope > h3#${ labelledBy }.pcb-heading` )
 		).toHaveText( 'How this post was made' );
-		await expect(
-			summary.locator( 'h1, h2, h3, h4, h5, h6' )
-		).toHaveCount( 0 );
-		await expect(
-			details.locator( '.pcb-row--text dd' )
-		).toHaveText(
+		await expect( summary.locator( 'h1, h2, h3, h4, h5, h6' ) ).toHaveCount(
+			0
+		);
+		await expect( details.locator( '.pcb-row--text dd' ) ).toHaveText(
 			'AI Influence Level (AIL) 3: AI created, human full structure'
 		);
-		await expect(
-			details.locator( '.pcb-row--media dd' )
-		).toHaveText( 'AIL 5: AI created, human request' );
+		await expect( details.locator( '.pcb-row--media dd' ) ).toHaveText(
+			'AIL 5: AI created, human request'
+		);
 
 		await summary.focus();
 		await page.keyboard.press( 'Enter' );
@@ -397,14 +398,47 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			.getByRole( 'region', { name: 'Editor top bar' } )
 			.getByRole( 'button', { name: /^(Save|Update)$/ } )
 			.click();
-		await expect( page.getByText( 'Post updated.' ).first() ).toBeVisible(
-			{ timeout: 15000 }
-		);
+		await expect( page.getByText( 'Post updated.' ).first() ).toBeVisible( {
+			timeout: 15000,
+		} );
 
 		await page.goto( publishedUrl );
 		await expect(
 			page.locator( `${ BLOCK } details.pcb-details` )
 		).toHaveAttribute( 'open', '' );
+	} );
+
+	test( 'human review survives publishing and reload without AI levels', async ( {
+		page,
+	} ) => {
+		await loginAs( page );
+		const frame = await openNewPost( page, 'Image block review' );
+		await insertColophonBlock( page );
+		await openBlockSidebar( page );
+		await openPanel( page, 'Human review' );
+		const fields = {
+			'Reviewed by': 'Alex & Sam',
+			'Review date': '2026-12-14',
+			'WordPress version tested': '7.1',
+			'What the reviewer verified':
+				'Updated alt text <example> and saved.',
+		};
+		for ( const [ label, value ] of Object.entries( fields ) ) {
+			await page.getByLabel( label, { exact: true } ).fill( value );
+		}
+		const url = await publishCurrentPost( page );
+		await page.reload();
+		await waitForEditorReady( page );
+		await expect( frame.locator( BLOCK ) ).toBeVisible();
+		await assertNoBlockRecoveryWarning( frame );
+		await page.goto( url );
+		const block = page.locator( BLOCK );
+		await expect( block.locator( 'dt' ) ).toHaveText(
+			Object.keys( fields )
+		);
+		await expect( block.locator( 'dd' ) ).toHaveText(
+			Object.values( fields )
+		);
 	} );
 
 	test( 'an untouched block never claims a level and an empty block saves no markup', async ( {
@@ -545,7 +579,10 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 
 			const [ parsed ] = window.wp.blocks.parse( serialized );
 			const after = window.wp.blocks.getBlockContent( parsed );
-			window.wp.i18n.resetLocaleData( undefined, 'trail-imprint-post-colophon' );
+			window.wp.i18n.resetLocaleData(
+				undefined,
+				'trail-imprint-post-colophon'
+			);
 			return {
 				translated,
 				isValid: parsed.isValid,
@@ -590,5 +627,112 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			.withTags( AXE_TAGS )
 			.analyze();
 		expect( collapsedResults.violations ).toEqual( [] );
+	} );
+
+	test( 'disclosure library separates authors, selections and published copies', async ( {
+		page,
+	} ) => {
+		test.setTimeout( 180000 );
+		page.setDefaultTimeout( 15000 );
+		const button = ( name ) =>
+			page.getByRole( 'button', { name, exact: true } );
+		const label = ( name ) => page.getByLabel( name, { exact: true } );
+		const start = async ( title, isPage = false ) => {
+			let frame;
+			if ( isPage ) {
+				await page.goto( '/wp-admin/post-new.php?post_type=page' );
+				frame = await waitForEditorReady( page );
+				const patterns = page.getByRole( 'dialog', {
+					name: 'Choose a pattern',
+				} );
+				if ( await patterns.isVisible() )
+					await patterns
+						.getByRole( 'button', { name: 'Close', exact: true } )
+						.click();
+				await frame
+					.getByRole( 'textbox', { name: 'Add title' } )
+					.fill( title );
+			} else {
+				frame = await openNewPost( page, title );
+			}
+			await insertColophonBlock( page );
+			await openBlockSidebar( page );
+			await openPanel( page, 'Disclosure library' );
+			return frame;
+		};
+		const add = async ( title, text ) => {
+			await label( 'Relationship or topic' ).fill( title );
+			await label( 'Disclosure text' ).fill( text );
+			await button( 'Add to library' ).click();
+		};
+		await loginAs( page );
+		const frame = await start( 'Selected disclosures' );
+		await add( 'Employment', 'I work for A & B.' );
+		await add( 'Sponsorship', 'Sample sponsor only' );
+		await expect(
+			page.getByText( 'Saved to your account.', { exact: true } )
+		).toBeVisible();
+		await label( 'Employment' ).check();
+		await expect( frame.locator( '.pcb-row--disclosure' ) ).toHaveCount(
+			1
+		);
+		const url = await publishCurrentPost( page );
+		await page.goto( url );
+		await expect( page.locator( '.pcb-row--disclosure' ) ).toHaveText(
+			'EmploymentI work for A & B.'
+		);
+		await expect( page.locator( 'body' ) ).not.toContainText(
+			'Sample sponsor only'
+		);
+		await page.evaluate( () => localStorage.clear() );
+		const full = await start( 'Full disclosures', true );
+		await button( 'Use all and refresh copies' ).click();
+		await expect( full.locator( '.pcb-row--disclosure' ) ).toHaveCount( 2 );
+		await button( 'Edit Employment' ).click();
+		await label( 'Disclosure text' ).fill( 'Former employer' );
+		await button( 'Save changes to library' ).click();
+		await expect(
+			full.locator( '.pcb-row--disclosure' ).first()
+		).toContainText( 'I work for' );
+		await button( 'Update this copy' ).click();
+		await expect(
+			full.locator( '.pcb-row--disclosure' ).first()
+		).toContainText( 'Former employer' );
+		await button( 'Remove Sponsorship' ).click();
+		await button( 'Confirm removal from library' ).click();
+		await expect( full.locator( '.pcb-row--disclosure' ) ).toHaveCount( 2 );
+		await expect(
+			button( 'Remove Sponsorship from this post' )
+		).toBeVisible();
+		await expect(
+			page.getByText( 'Saved to your account.', { exact: true } )
+		).toBeVisible();
+		await page
+			.getByRole( 'button', { name: 'Publish', exact: true } )
+			.click();
+		await page
+			.locator( '.editor-post-publish-panel' )
+			.getByRole( 'button', { name: 'Publish', exact: true } )
+			.click();
+		const view = page
+			.getByRole( 'link', { name: 'View Page', exact: true } )
+			.first();
+		await expect( view ).toBeVisible( { timeout: 15000 } );
+		await page.goto( await view.getAttribute( 'href' ) );
+		await expect( page.locator( '.pcb-row--disclosure' ) ).toHaveCount( 2 );
+		await expect(
+			page.locator( '.pcb-row--disclosure' ).first()
+		).toContainText( 'Former employer' );
+		await expect(
+			page.locator( '.pcb-row--disclosure' ).last()
+		).toContainText( 'Sample sponsor only' );
+		await page.goto( url );
+		await expect( page.locator( '.pcb-row--disclosure' ) ).toContainText(
+			'I work for'
+		);
+		await loginAs( page, 'author_e2e', 'password' );
+		await start( 'Other author' );
+		await expect( label( 'Relationship or topic' ) ).toBeVisible();
+		await expect( button( 'Edit Employment' ) ).toHaveCount( 0 );
 	} );
 } );

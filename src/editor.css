@@ -29,3 +29,15 @@
 	text-decoration: underline;
 	text-underline-offset: 2px;
 }
+
+.pcb-disclosure-item {
+	margin-block-end: 1rem;
+	overflow-wrap: anywhere;
+}
+
+.pcb-disclosure-item .components-button {
+	height: auto;
+	min-height: 36px;
+	white-space: normal;
+	text-align: start;
+}

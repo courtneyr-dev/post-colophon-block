@@ -22,9 +22,19 @@ Choose an AI Influence Level (AIL) for the writing and another for images and me
 
 Link to the original data, list your tools and choose a Creative Commons license, all rights reserved or custom wording. Empty fields stay out of the published post. Readers see the full colophon unless you enable a collapsible disclosure.
 
+= Record a human review =
+
+For a WordPress.org Docs article about the Image block, open Human review in the Post Colophon block settings. Enter the reviewer’s public name under Reviewed by, the Review date, the WordPress version tested and What the reviewer verified. For example, “I changed the alt text, saved the post and checked the published image.” Leave unknown fields blank. These public details describe a check you performed. The block does not verify it for you.
+
+= Reuse disclosures across posts =
+
+Save disclosures about employment, sponsorships, affiliate links or advisory roles in your WordPress account. In the Post Colophon block settings, open Disclosure library. Enter a relationship or topic and the disclosure text. Choose Add to library. Wait for “Saved to your account” before leaving the editor. If the save is unconfirmed, choose Retry account save. Check the entries that apply to this article. Only selected copies appear in the block.
+
+For a Disclosures page, insert Post Colophon, change its heading to Disclosures and choose Use all and refresh copies. Check the result before publishing. Repeat that step and save the page after adding or editing entries. To refresh a single entry, choose Update this copy. Removing an entry from your library leaves published copies intact. Uncheck the saved copy on each affected page and save it to remove it.
+
 == Privacy ==
 
-The plugin stores the disclosure as part of the post. It adds no cookies, local storage, REST endpoints or external service requests. Readers can follow links you include, including license deeds and the optional AIL scale link.
+Trail Imprint checks your account save through the built-in WordPress user API. WordPress stores the library in your editor preferences and can keep a recovery copy in the browser. Use public wording and keep confidential information out. Clearing editor preferences may remove your library. Remove unwanted entries before deleting the plugin. Selected text becomes part of the post and may remain in revisions and backups. The plugin adds no custom REST endpoint or external service. Readers can follow links you include, including license deeds and the optional AIL scale link.
 
 == Installation ==
 
@@ -40,6 +50,8 @@ The plugin stores the disclosure as part of the post. It adds no cookies, local 
 2. The editor shows Text level 2 and Images and media level 4 beside a note about a trail sketch.
 3. A dark theme shows the closed disclosure with Show details and Text AIL 1.
 4. A right-to-left layout pairs an Arabic heading and review note with saved English labels.
+5. A human review names the reviewers, date, WordPress version and image instructions they verified.
+6. The disclosure library includes Employment in this article and leaves Sponsorship unchecked.
 
 == Frequently Asked Questions ==
 

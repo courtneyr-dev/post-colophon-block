@@ -99,6 +99,16 @@ export function getLocaleLabels() {
 		rowText: rows.text,
 		rowMedia: rows.media,
 		rowSources: rows.sources,
+		reviewer: __( 'Reviewed by', 'trail-imprint-post-colophon' ),
+		reviewDate: __( 'Review date', 'trail-imprint-post-colophon' ),
+		testedVersion: __(
+			'WordPress version tested',
+			'trail-imprint-post-colophon'
+		),
+		verifiedSteps: __(
+			'What the reviewer verified',
+			'trail-imprint-post-colophon'
+		),
 		rowLicense: rows.license,
 		level0: levels[ 0 ],
 		level1: levels[ 1 ],

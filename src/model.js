@@ -93,6 +93,39 @@ export const VALID_HEADING_LEVELS = Object.freeze( [ 2, 3, 4 ] );
 
 export const DEFAULT_HEADING = 'How this post was made';
 
+export function normalizeDisclosures( raw ) {
+	const seen = new Set();
+	const result = [];
+	for ( const item of Array.isArray( raw ) ? raw : [] ) {
+		if (
+			! item ||
+			typeof item.id !== 'string' ||
+			! /^[a-z0-9-]+$/i.test( item.id ) ||
+			seen.has( item.id ) ||
+			typeof item.title !== 'string' ||
+			! item.title.trim() ||
+			typeof item.text !== 'string' ||
+			! item.text.trim()
+		) {
+			continue;
+		}
+		seen.add( item.id );
+		result.push( {
+			id: item.id,
+			title: item.title.trim(),
+			text: item.text.trim(),
+		} );
+	}
+	return result;
+}
+
+export const REVIEW_FIELDS = [
+	'reviewer',
+	'reviewDate',
+	'testedVersion',
+	'verifiedSteps',
+];
+
 /**
  * English fallback strings for everything save() prints that isn't an attribute
  * the author typed. The editor copies the current locale's strings into the
@@ -103,6 +136,10 @@ export const DEFAULT_LABELS = Object.freeze( {
 	rowText: 'Text',
 	rowMedia: 'Images and media',
 	rowSources: 'Tools and sources',
+	reviewer: 'Reviewed by',
+	reviewDate: 'Review date',
+	testedVersion: 'WordPress version tested',
+	verifiedSteps: 'What the reviewer verified',
 	rowLicense: 'License',
 	level0: AIL_LEVELS[ 0 ].label,
 	level1: AIL_LEVELS[ 1 ].label,
@@ -427,6 +464,11 @@ export function normalizeAttributes( attributes ) {
 		textLevel: normalizeLevel( raw.textLevel ),
 		mediaLevel: normalizeLevel( raw.mediaLevel ),
 		mediaNote: asString( raw.mediaNote ),
+		disclosures: normalizeDisclosures( raw.disclosures ),
+		reviewer: asString( raw.reviewer ).trim(),
+		reviewDate: asString( raw.reviewDate ).trim(),
+		testedVersion: asString( raw.testedVersion ).trim(),
+		verifiedSteps: asString( raw.verifiedSteps ).trim(),
 		processNote: asString( raw.processNote ),
 		sourcesNote: asString( raw.sourcesNote ),
 		license: normalizeLicense( raw.license ),
@@ -442,7 +484,7 @@ export function normalizeAttributes( attributes ) {
  * Reports which rows have content to render.
  *
  * @param {Object} attributes Raw or normalized block attributes.
- * @return {{ text: boolean, media: boolean, sources: boolean, license: boolean, process: boolean, any: boolean }} Visible rows.
+ * @return {{ text: boolean, media: boolean, sources: boolean, license: boolean, process: boolean, disclosures: boolean, review: boolean, any: boolean }} Visible rows.
  */
 export function getVisibleRows( attributes ) {
 	const safe = normalizeAttributes( attributes );
@@ -451,6 +493,8 @@ export function getVisibleRows( attributes ) {
 		media: safe.mediaLevel !== '' || hasVisibleText( safe.mediaNote ),
 		sources: hasVisibleText( safe.sourcesNote ),
 		license: getLicenseDisplay( safe.license, safe.licenseCustom ) !== null,
+		disclosures: safe.disclosures.length > 0,
+		review: REVIEW_FIELDS.some( ( key ) => safe[ key ] !== '' ),
 		process: hasVisibleText( safe.processNote ),
 	};
 	rows.any = Object.values( rows ).some( Boolean );

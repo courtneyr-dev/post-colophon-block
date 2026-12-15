@@ -1,10 +1,17 @@
+import Library from './library';
 import {
 	InspectorControls,
 	RichText,
 	store as blockEditorStore,
 	useBlockProps,
 } from '@wordpress/block-editor';
-import { PanelBody, SelectControl, ToggleControl } from '@wordpress/components';
+import {
+	PanelBody,
+	SelectControl,
+	TextControl,
+	TextareaControl,
+	ToggleControl,
+} from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { useEffect } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -19,8 +26,10 @@ import {
 	VALID_LEVELS,
 	VALID_LICENSES,
 	createInstanceId,
+	REVIEW_FIELDS,
 	formatLevelText,
 	getLicenseDisplay,
+	normalizeDisclosures,
 	normalizeHeadingLevel,
 	normalizeLabels,
 	normalizeInstanceId,
@@ -136,6 +145,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		labels,
 	} = attributes;
 
+	const disclosures = normalizeDisclosures( attributes.disclosures );
 	const safeTextLevel = normalizeLevel( textLevel );
 	const safeMediaLevel = normalizeLevel( mediaLevel );
 	const safeLicense = normalizeLicense( license );
@@ -412,6 +422,39 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						/>
 					) }
 				</PanelBody>
+				<PanelBody
+					title={ __(
+						'Human review',
+						'trail-imprint-post-colophon'
+					) }
+					initialOpen={ false }
+				>
+					{ REVIEW_FIELDS.map( ( key ) => {
+						const Control =
+							key === 'verifiedSteps'
+								? TextareaControl
+								: TextControl;
+						return (
+							<Control
+								key={ key }
+								label={ savedLabels[ key ] }
+								{ ...( key === 'reviewDate'
+									? { type: 'date' }
+									: {} ) }
+								value={ attributes[ key ] || '' }
+								onChange={ ( value ) =>
+									setAttributes( { [ key ]: value } )
+								}
+							/>
+						);
+					} ) }
+				</PanelBody>
+				<Library
+					selected={ disclosures }
+					onChange={ ( items ) =>
+						setAttributes( { disclosures: items } )
+					}
+				/>
 			</InspectorControls>
 
 			<div { ...blockProps }>
@@ -555,6 +598,15 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 							) }
 						</dd>
 					</div>
+					{ disclosures.map( ( item ) => (
+						<div
+							key={ item.id }
+							className="pcb-row pcb-row--disclosure"
+						>
+							<dt className="pcb-term">{ item.title }</dt>
+							<dd className="pcb-desc">{ item.text }</dd>
+						</div>
+					) ) }
 				</dl>
 				<RichText
 					tagName="p"

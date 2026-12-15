@@ -2,6 +2,7 @@ import { RichText, useBlockProps } from '@wordpress/block-editor';
 import { Fragment } from '@wordpress/element';
 import {
 	AIL_SCALE_URL,
+	REVIEW_FIELDS,
 	formatLevelText,
 	getLicenseDisplay,
 	getSummaryHintParts,
@@ -37,7 +38,13 @@ function renderBody( safe, rows ) {
 		safe.licenseCustom,
 		labels
 	);
-	const hasList = rows.text || rows.media || rows.sources || rows.license;
+	const hasList =
+		rows.text ||
+		rows.media ||
+		rows.sources ||
+		rows.license ||
+		rows.review ||
+		rows.disclosures;
 	const showScaleLink =
 		safe.linkScale && ( safe.textLevel !== '' || safe.mediaLevel !== '' );
 
@@ -105,6 +112,26 @@ function renderBody( safe, rows ) {
 							</dd>
 						</div>
 					) }
+					{ REVIEW_FIELDS.filter( ( key ) => safe[ key ] ).map(
+						( key ) => (
+							<div
+								key={ key }
+								className="pcb-row pcb-row--review"
+							>
+								<dt className="pcb-term">{ labels[ key ] }</dt>
+								<dd className="pcb-desc">{ safe[ key ] }</dd>
+							</div>
+						)
+					) }
+					{ safe.disclosures.map( ( item ) => (
+						<div
+							key={ item.id }
+							className="pcb-row pcb-row--disclosure"
+						>
+							<dt className="pcb-term">{ item.title }</dt>
+							<dd className="pcb-desc">{ item.text }</dd>
+						</div>
+					) ) }
 				</dl>
 			) }
 			{ rows.process && (

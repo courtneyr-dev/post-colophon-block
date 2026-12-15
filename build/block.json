@@ -70,6 +70,26 @@
       "type": "string",
       "default": ""
     },
+    "disclosures": {
+      "type": "array",
+      "default": []
+    },
+    "reviewer": {
+      "type": "string",
+      "default": ""
+    },
+    "reviewDate": {
+      "type": "string",
+      "default": ""
+    },
+    "testedVersion": {
+      "type": "string",
+      "default": ""
+    },
+    "verifiedSteps": {
+      "type": "string",
+      "default": ""
+    },
     "processNote": {
       "type": "string",
       "default": ""
