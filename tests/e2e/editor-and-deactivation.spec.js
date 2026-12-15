@@ -56,6 +56,10 @@ async function insertColophonBlock( page, useKeyboard = false ) {
 
 	const menu = page.locator( '.block-editor-inserter__menu' );
 	await menu.getByRole( 'searchbox' ).fill( 'colophon' );
+	// Gutenberg replaces the unfiltered list after the search debounce.
+	await expect(
+		menu.locator( '.block-editor-inserter__block-list' )
+	).toBeHidden();
 	const option = menu.getByRole( 'option', { name: 'Post Colophon' } );
 	if ( useKeyboard ) {
 		await option.focus();
