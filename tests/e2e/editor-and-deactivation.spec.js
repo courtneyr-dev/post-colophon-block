@@ -700,14 +700,79 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			full.locator( '.pcb-row--disclosure' ).first()
 		).toContainText( 'Former employer' );
 		await button( 'Remove Sponsorship' ).click();
+		const started = Date.now();
+		const responses = [];
+		page.on( 'response', ( response ) => {
+			if (
+				decodeURIComponent( response.url() ).includes(
+					'/wp/v2/users/me'
+				)
+			) {
+				responses.push( [
+					Date.now() - started,
+					response.request().method(),
+					response.status(),
+				] );
+			}
+		} );
 		await button( 'Confirm removal from library' ).click();
 		await expect( full.locator( '.pcb-row--disclosure' ) ).toHaveCount( 2 );
 		await expect(
 			button( 'Remove Sponsorship from this post' )
 		).toBeVisible();
-		await expect(
-			page.getByText( 'Saved to your account.', { exact: true } )
-		).toBeVisible();
+		const saved = page.getByText( 'Saved to your account.', {
+			exact: true,
+		} );
+		const pending = page.getByText(
+			'Saving to your account. Keep this editor open.',
+			{ exact: true }
+		);
+		const warning = page.getByText(
+			'Account save unconfirmed. Retry before leaving this editor.',
+			{ exact: true }
+		);
+		try {
+			await expect( saved.or( warning ) ).toBeVisible( {
+				timeout: 10000,
+			} );
+		} catch ( error ) {
+			if ( ! ( await pending.isVisible() ) ) {
+				throw error;
+			}
+			await expect( saved.or( warning ) ).toBeVisible( {
+				timeout: 10000,
+			} );
+		} finally {
+			process.stdout.write(
+				'Library confirmation ' +
+					JSON.stringify( {
+						elapsedMs: Date.now() - started,
+						pending: await pending.isVisible(),
+						warning: await warning.isVisible(),
+						responses,
+					} ) +
+					'\n'
+			);
+		}
+		await expect( warning ).toBeHidden();
+		await expect( saved ).toBeVisible();
+		const persisted = await page.evaluate( async () => {
+			const user = await window.wp.apiFetch( {
+				path: '/wp/v2/users/me?context=edit&_fields=meta',
+				cache: 'no-store',
+			} );
+			const entries =
+				user?.meta?.persisted_preferences?.[
+					'trail-imprint-post-colophon'
+				]?.library;
+			return (
+				Array.isArray( entries ) &&
+				entries.length === 1 &&
+				entries[ 0 ].title === 'Employment' &&
+				entries[ 0 ].text === 'Former employer'
+			);
+		} );
+		expect( persisted ).toBe( true );
 		await page
 			.getByRole( 'button', { name: 'Publish', exact: true } )
 			.click();
