@@ -46,7 +46,9 @@ async function openNewPost( page, title ) {
 	return frame;
 }
 
-async function insertColophonBlock( page ) {
+async function insertColophonBlock( page, useKeyboard = false ) {
+	const blocks = page.frameLocator( 'iframe[name="editor-canvas"]' ).locator( BLOCK );
+	const before = await blocks.count();
 	const inserterButton = page.locator(
 		'button.editor-document-tools__inserter-toggle'
 	);
@@ -54,7 +56,14 @@ async function insertColophonBlock( page ) {
 
 	const menu = page.locator( '.block-editor-inserter__menu' );
 	await menu.getByRole( 'searchbox' ).fill( 'colophon' );
-	await menu.getByRole( 'option', { name: 'Post Colophon' } ).click();
+	const option = menu.getByRole( 'option', { name: 'Post Colophon' } );
+	if ( useKeyboard ) {
+		await option.focus();
+		await option.press( 'Enter' );
+	} else {
+		await option.click();
+	}
+	await expect( blocks ).toHaveCount( before + 1, { timeout: 15000 } );
 
 	if ( ( await inserterButton.getAttribute( 'aria-pressed' ) ) === 'true' ) {
 		await inserterButton.click();
@@ -402,7 +411,7 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		await loginAs( page );
 
 		const frame = await openNewPost( page, 'Defaults only colophon' );
-		await insertColophonBlock( page );
+		await insertColophonBlock( page, true );
 		await expect( frame.locator( BLOCK ) ).toHaveCount( 1 );
 		await openBlockSidebar( page );
 		await expect( page.getByLabel( 'Text level' ) ).toHaveValue( '' );
