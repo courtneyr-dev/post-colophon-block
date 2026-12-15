@@ -194,3 +194,60 @@
 		content-visibility: visible;
 	}
 }
+
+.wp-block-post-colophon-block-colophon:is(.is-style-imprint-note, .is-style-imprint-credits, .is-style-imprint-column) {
+	border-radius: 0;
+	overflow-wrap: anywhere;
+}
+
+.wp-block-post-colophon-block-colophon.is-style-imprint-note {
+	border-inline: 0;
+	border-block: 2px solid currentcolor;
+	background: transparent;
+}
+
+.wp-block-post-colophon-block-colophon.is-style-imprint-note .pcb-row {
+	display: block;
+}
+
+.wp-block-post-colophon-block-colophon.is-style-imprint-note .pcb-term {
+	font-size: 1.2em;
+	margin-block-end: 0.4em;
+}
+
+.wp-block-post-colophon-block-colophon.is-style-imprint-credits {
+	border: 0;
+	background: transparent;
+}
+
+.wp-block-post-colophon-block-colophon.is-style-imprint-credits .pcb-row {
+	padding-block: 0.8em;
+	border-block-start: 1px solid var(--pcb-border-color);
+}
+
+.wp-block-post-colophon-block-colophon.is-style-imprint-credits .pcb-term {
+	flex: 1 1 10rem;
+	font-size: 1em;
+}
+
+.wp-block-post-colophon-block-colophon.is-style-imprint-credits .pcb-desc {
+	flex: 2 1 18rem;
+}
+
+.wp-block-post-colophon-block-colophon.is-style-imprint-column {
+	border: 0;
+	padding: clamp(1rem, 4vw, 2rem);
+}
+
+@media screen and (forced-colors: none) {
+
+	.wp-block-post-colophon-block-colophon.is-style-imprint-column:not(.has-background, .has-text-color) {
+		color: var(--pcb-column-text, #fff);
+		background: var(--pcb-column-ink, #202428);
+		--pcb-rule-color: color-mix(in srgb, currentcolor 40%, transparent);
+	}
+
+	.wp-block-post-colophon-block-colophon.is-style-imprint-column:not(.has-background, .has-text-color) :is(.pcb-heading, .pcb-term, summary.pcb-summary) {
+		color: var(--pcb-column-accent, inherit);
+	}
+}

@@ -3,7 +3,7 @@
  * Plugin Name:       Trail Imprint – Post Colophon
  * Plugin URI:        https://github.com/courtneyr-dev/post-colophon-block
  * Description:       A per-post colophon block that records how a post was made: AI involvement for text and media, tools, sources, and license, saved as static HTML.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.7
  * Requires PHP:      8.2
  * Author:            Courtney Robertson
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'TRAIL_IMPRINT_VERSION', '0.1.0' );
+define( 'TRAIL_IMPRINT_VERSION', '0.2.0' );
 define( 'TRAIL_IMPRINT_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 
 /**

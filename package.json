@@ -1,6 +1,6 @@
 {
   "name": "trail-imprint-post-colophon",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Per-post colophon block that records how a post was made: AI involvement for text and media on the AIL scale, tools, sources, and license, saved as static HTML.",
   "author": "Courtney Robertson",
   "license": "GPL-2.0-or-later",

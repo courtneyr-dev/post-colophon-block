@@ -26,7 +26,7 @@ final class BlockRegistrationTest extends TestCase {
 		$hooks = array_column( \PCB_Test_State::$actions, 'hook' );
 		$this->assertContains( 'init', $hooks );
 		$this->assertTrue( function_exists( 'trail_imprint_register_block' ) );
-		$this->assertSame( '0.1.0', TRAIL_IMPRINT_VERSION );
+		$this->assertSame( '0.2.0', TRAIL_IMPRINT_VERSION );
 	}
 
 	public function test_registration_points_at_build_directory(): void {
