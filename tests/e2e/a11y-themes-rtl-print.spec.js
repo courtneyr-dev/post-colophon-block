@@ -328,3 +328,38 @@ test.describe( 'WCAG 2.2 AA, dark mode, RTL, forced colors, keyboard, and print'
 		await expect( details ).toHaveAttribute( 'open', '' );
 	} );
 } );
+
+test( 'note, credits and column keep the same content at phone width', async ( {
+	page,
+} ) => {
+	await page.setViewportSize( { width: 360, height: 800 } );
+	await page.goto( '/colophon-demo/' );
+	const block = page.locator( BLOCK ).first();
+	const original = await block.innerText();
+	for ( const style of [ 'note', 'credits', 'column' ] ) {
+		await block.evaluate( ( element, name ) => {
+			element.classList.add( 'is-style-imprint-' + name );
+		}, style );
+		expect( await block.innerText() ).toBe( original );
+		expect(
+			await block.evaluate(
+				( el ) => el.scrollWidth <= el.clientWidth + 1
+			)
+		).toBe( true );
+		if ( style === 'note' ) {
+			await expect( block.locator( '.pcb-row' ).first() ).toHaveCSS(
+				'display',
+				'block'
+			);
+		}
+		if ( style === 'column' ) {
+			await expect( block ).toHaveCSS(
+				'background-color',
+				'rgb(32, 36, 40)'
+			);
+		}
+		await block.evaluate( ( element, name ) => {
+			element.classList.remove( 'is-style-imprint-' + name );
+		}, style );
+	}
+} );

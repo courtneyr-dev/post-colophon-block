@@ -3,7 +3,7 @@ Contributors: courane01
 Tags: colophon, ai disclosure, credits, sources, block
 Requires at least: 6.7
 Tested up to: 7.2
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 Requires PHP: 8.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -101,10 +101,13 @@ Unminified JavaScript, CSS, build configuration (`src/`, `package.json`), and th
 
 Build the compiled assets with `@wordpress/scripts`:
 
-    git checkout 7d2920cba2bf60af2b2c57e9dad7fe286f159964
+    git checkout 6858d426a1a3a872c56d55b11590e183eb26b0ac
     npm ci && npm run build
 
 == Changelog ==
+
+= 0.2.0 =
+* Choose Editorial note, Role credits or Closing column in the block’s Styles panel. Use an HTML anchor under Advanced to link to a closing column.
 
 = 0.1.0 =
 * Add a static post colophon with separate AIL levels, source links, review notes and licensing.
