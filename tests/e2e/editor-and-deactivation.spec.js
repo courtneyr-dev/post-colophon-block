@@ -865,4 +865,91 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			/Local stewardship.*Trustee.*Start date 2025-02-01.*End date 2025-12-01/,
 		] );
 	} );
+	test( 'two roles at one organization have distinct controls and saved copies', async ( {
+		page,
+	} ) => {
+		test.setTimeout( 120000 );
+		await loginAs( page );
+		const frame = await openNewPost(
+			page,
+			'Two roles at one organization'
+		);
+		await insertColophonBlock( page );
+		const openLibrary = async () => {
+			await openBlockSidebar( page );
+			await openPanel( page, 'Disclosure library' );
+		};
+		await openLibrary();
+		const field = ( name ) => page.getByLabel( name, { exact: true } );
+		const add = page.getByRole( 'button', {
+			name: 'Add to library',
+			exact: true,
+		} );
+		const type = field( 'Disclosure type' );
+		const group = 'Board service and leadership';
+		await expect(
+			page.locator(
+				'datalist option[value="Board service and leadership"]'
+			)
+		).toHaveCount( 1 );
+		const title = 'Example Heritage Council';
+		const roles = [ 'Founding board member', 'Vice president' ];
+		for ( const role of roles ) {
+			await type.fill( group );
+			await field( 'Relationship or topic' ).fill( title );
+			await field( 'Role' ).fill( role );
+			await field( 'Disclosure text' ).fill( 'I serve as ' + role + '.' );
+			await add.click();
+			await expect(
+				page.getByText( 'Saved to your account.', { exact: true } )
+			).toBeVisible( { timeout: 25000 } );
+		}
+		const boxes = page.getByRole( 'checkbox', {
+			name: /^Example Heritage Council/,
+		} );
+		await expect( boxes ).toHaveCount( 2 );
+		for ( let i = 0; i < 2; i++ ) {
+			const box = boxes.nth( i );
+			await expect( box ).toHaveAccessibleDescription(
+				new RegExp( roles[ i ] )
+			);
+		}
+		for ( const role of roles ) {
+			const name = title + ' — ' + role;
+			await expect(
+				page.getByRole( 'checkbox', { name, exact: true } )
+			).toHaveCount( 1 );
+			for ( const action of [ 'Edit', 'Remove' ] ) {
+				await expect(
+					page.getByRole( 'button', {
+						name: action + ' ' + name,
+						exact: true,
+					} )
+				).toHaveCount( 1 );
+			}
+		}
+		await boxes.nth( 1 ).check();
+		const rows = frame.locator( '.pcb-row--disclosure' );
+		await expect( rows ).toHaveCount( 1 );
+		await expect( rows.first() ).toContainText( roles[ 1 ] );
+		await expect( boxes.first() ).not.toBeChecked();
+		await boxes.first().check();
+		await expect( rows ).toHaveCount( 2 );
+		const url = await publishCurrentPost( page );
+		await page.reload();
+		await waitForEditorReady( page );
+		await expect( rows ).toHaveCount( 2 );
+		await assertNoBlockRecoveryWarning( frame );
+		await page.goto( url );
+		const published = page.locator( '.pcb-row--disclosure' );
+		await expect( published.locator( 'dt' ) ).toHaveText( [
+			title,
+			title,
+		] );
+		for ( const role of roles ) {
+			await expect( published.filter( { hasText: role } ) ).toHaveCount(
+				1
+			);
+		}
+	} );
 } );

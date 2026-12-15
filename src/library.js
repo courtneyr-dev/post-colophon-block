@@ -21,6 +21,20 @@ import {
 const scope = 'trail-imprint-post-colophon';
 const empty = { id: '', title: '', text: '' };
 
+function controlTitle( entries, entry ) {
+	const matches = entries.filter( ( item ) => item.title === entry.title );
+	if ( matches.length === 1 ) {
+		return entry.title;
+	}
+	const sameRole = matches.filter( ( item ) => item.role === entry.role );
+	const title = entry.role
+		? `${ entry.title } — ${ entry.role }`
+		: entry.title;
+	return sameRole.length === 1
+		? title
+		: `${ title } (${ sameRole.indexOf( entry ) + 1 })`;
+}
+
 export default function Library( { selected, onChange, clientId } ) {
 	const raw = useSelect(
 		( select ) => select( 'core/preferences' ).get( scope, 'library' ),
@@ -173,11 +187,12 @@ export default function Library( { selected, onChange, clientId } ) {
 				) }
 			</p>
 			{ entries.map( ( entry ) => {
+				const label = controlTitle( entries, entry );
 				const copy = selected.find( ( item ) => item.id === entry.id );
 				return (
 					<div className="pcb-disclosure-item" key={ entry.id }>
 						<CheckboxControl
-							label={ entry.title }
+							label={ label }
 							help={ [
 								disclosureDetails( entry, detailLabels ),
 								entry.text,
@@ -222,7 +237,7 @@ export default function Library( { selected, onChange, clientId } ) {
 							{ sprintf(
 								/* translators: %s: Disclosure title. */
 								__( 'Edit %s', 'trail-imprint-post-colophon' ),
-								entry.title
+								label
 							) }
 						</Button>{ ' ' }
 						<Button
@@ -236,7 +251,7 @@ export default function Library( { selected, onChange, clientId } ) {
 									'Remove %s',
 									'trail-imprint-post-colophon'
 								),
-								entry.title
+								label
 							) }
 						</Button>
 						{ removing === entry.id && (
@@ -265,7 +280,7 @@ export default function Library( { selected, onChange, clientId } ) {
 			{ missing.map( ( item ) => (
 				<div key={ item.id }>
 					<p>
-						{ item.title } —{ ' ' }
+						{ controlTitle( missing, item ) } —{ ' ' }
 						{ __(
 							'Saved copy only',
 							'trail-imprint-post-colophon'
@@ -281,7 +296,7 @@ export default function Library( { selected, onChange, clientId } ) {
 								'Remove %s from this post',
 								'trail-imprint-post-colophon'
 							),
-							item.title
+							controlTitle( missing, item )
 						) }
 					</Button>
 				</div>
