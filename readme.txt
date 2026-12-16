@@ -50,7 +50,7 @@ Trail Imprint checks your account save through the built-in WordPress user API. 
 2. The editor shows Text level 2 and Images and media level 4 beside a note about a trail sketch.
 3. A dark theme shows the closed disclosure with Show details and Text AIL 1.
 4. A right-to-left layout pairs an Arabic heading and review note with saved English labels.
-5. A human review names the reviewers, date, WordPress version and image instructions they verified.
+5. The reviewers changed the alt text, saved the post and checked the published image.
 6. The disclosure library includes Employment in this article and leaves Sponsorship unchecked.
 
 == Frequently Asked Questions ==
