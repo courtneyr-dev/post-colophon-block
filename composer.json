@@ -1,5 +1,5 @@
 {
-  "name": "courtneyr-dev/post-colophon-block",
+  "name": "courtneyr-dev/trail-imprint-post-colophon",
   "description": "Per-post colophon block that records how a post was made: AI involvement for text and media on the AIL scale, tools, sources, and license, saved as static HTML.",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",

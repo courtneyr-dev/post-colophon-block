@@ -317,6 +317,11 @@ test( 'normalizeAttributes sanitizes every enum and flag before save', async () 
 		textLevel: '',
 		mediaLevel: '3',
 		mediaNote: '',
+		disclosures: [],
+		reviewer: '',
+		reviewDate: '',
+		testedVersion: '',
+		verifiedSteps: '',
 		processNote: 'Reviewed.',
 		sourcesNote: '',
 		license: '',
@@ -358,6 +363,8 @@ test( 'visible rows follow filled content only', async () => {
 			media: false,
 			sources: true,
 			license: false,
+			disclosures: false,
+			review: false,
 			process: false,
 			any: true,
 		}
@@ -409,25 +416,89 @@ test( 'English fallback labels stay fixed because saved markup depends on them',
 	// Changing any of these strings changes save() output for blocks stored
 	// without labels, so a change here needs a block deprecation.
 	const { DEFAULT_LABELS } = await loadModel();
-	assert.deepEqual( { ...DEFAULT_LABELS }, {
-		rowText: 'Text',
-		rowMedia: 'Images and media',
-		rowSources: 'Tools and sources',
-		rowLicense: 'License',
-		level0: 'Human created, no AI involved',
-		level1: 'Human created, minor AI assistance',
-		level2: 'Human created, major AI augmentation',
-		level3: 'AI created, human full structure',
-		level4: 'AI created, human basic idea',
-		level5: 'AI created, human request',
-		level6: 'AI initiated, no human involvement',
-		hintText: 'Text',
-		hintMedia: 'Media',
-		hintFormat: '%1$s AIL %2$s',
-		levelFormat: 'AIL %1$s: %2$s',
-		levelFormatExpanded: 'AI Influence Level (AIL) %1$s: %2$s',
-		summary: 'Show details',
-		scaleLink: 'About the AI Influence Level scale',
-		allRightsReserved: 'All rights reserved',
-	} );
+	assert.deepEqual(
+		{ ...DEFAULT_LABELS },
+		{
+			rowText: 'Text',
+			rowMedia: 'Images and media',
+			rowSources: 'Tools and sources',
+			reviewer: 'Reviewed by',
+			reviewDate: 'Review date',
+			startDate: 'Start date',
+			endDate: 'End date',
+			testedVersion: 'WordPress version tested',
+			verifiedSteps: 'What the reviewer verified',
+			rowLicense: 'License',
+			level0: 'Human created, no AI involved',
+			level1: 'Human created, minor AI assistance',
+			level2: 'Human created, major AI augmentation',
+			level3: 'AI created, human full structure',
+			level4: 'AI created, human basic idea',
+			level5: 'AI created, human request',
+			level6: 'AI initiated, no human involvement',
+			hintText: 'Text',
+			hintMedia: 'Media',
+			hintFormat: '%1$s AIL %2$s',
+			levelFormat: 'AIL %1$s: %2$s',
+			levelFormatExpanded: 'AI Influence Level (AIL) %1$s: %2$s',
+			summary: 'Show details',
+			scaleLink: 'About the AI Influence Level scale',
+			allRightsReserved: 'All rights reserved',
+		}
+	);
+} );
+
+test( 'review fields stand alone without implying an AI level', async () => {
+	const { REVIEW_FIELDS, getVisibleRows, normalizeAttributes } =
+		await loadModel();
+	assert.equal( REVIEW_FIELDS.length, 4 );
+	for ( const key of REVIEW_FIELDS ) {
+		const input = { [ key ]: ' Example ' };
+		assert.equal( normalizeAttributes( input )[ key ], 'Example' );
+		assert.equal( getVisibleRows( input ).any, true );
+		assert.equal( getVisibleRows( input ).text, false );
+		for ( const value of [ '   ', null, 42, {} ] ) {
+			assert.equal( getVisibleRows( { [ key ]: value } ).any, false );
+		}
+	}
+} );
+
+test( 'disclosure snapshots keep only valid plain-text pairs and distinct IDs', async () => {
+	const { normalizeDisclosures, getVisibleRows } = await loadModel();
+	const item = { id: 'a1', title: 'Employer', text: 'A & B' };
+	assert.deepEqual(
+		normalizeDisclosures( [
+			null,
+			{ ...item, id: 'bad id' },
+			{ ...item, title: '  ', id: 'b' },
+			{ ...item, text: {}, id: 'c' },
+			{ ...item, title: ' Employer ', extra: 'not stored' },
+			{ ...item, text: 'duplicate' },
+		] ),
+		[ item ]
+	);
+	assert.equal( getVisibleRows( { disclosures: [ item ] } ).any, true );
+	assert.equal( getVisibleRows( { disclosures: 'bad' } ).any, false );
+} );
+
+test( 'custom disclosure types and independent board roles survive a round trip', async () => {
+	const { disclosureTypes, disclosureDetails, normalizeDisclosures } = await loadModel();
+	const legacy = { id: 'old', title: 'Employment', text: 'Employee' };
+	const current = { id: 'one', title: 'Council', text: 'I serve on the board.', type: 'Community stewardship', role: 'Vice president', organization: 'Example Council', status: 'Current', start: '2025-01-01' };
+	const former = { ...current, id: 'two', title: 'Guild', organization: 'Example Guild', status: 'Former', end: '2026-01-01' };
+	const saved = normalizeDisclosures( [ legacy, current, former ] );
+	assert.deepEqual( saved, [ legacy, current, former ] );
+	assert.equal( disclosureDetails( legacy ), '' );
+	assert.deepEqual( disclosureTypes( [ 'Employment', 'Board service and leadership' ], saved ), [ 'Employment', 'Board service and leadership', 'Community stewardship' ] );
+	assert.match( disclosureDetails( former ), /Example Guild.*Former.*2026-01-01/ );
+	assert.equal( disclosureTypes( [], [] ).length, 0 );
+} );
+
+test( 'single disclosure dates keep their meaning in saved labels', async () => {
+ const { disclosureDetails, normalizeLabels } = await loadModel();
+ const date = '2025-01-01';
+ assert.equal( disclosureDetails( { start: date } ), 'Start date 2025-01-01' );
+ assert.equal( disclosureDetails( { end: date } ), 'End date 2025-01-01' );
+ const labels = normalizeLabels( { startDate: 'Inicio', endDate: 'Fin' } );
+ assert.equal( disclosureDetails( { start: date, end: date }, labels ), 'Inicio 2025-01-01 · Fin 2025-01-01' );
 } );

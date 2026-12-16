@@ -18,7 +18,7 @@ final class WporgReviewGuardsTest extends TestCase {
 	 */
 	private function get_shipped_php_files(): array {
 		$root  = dirname( __DIR__, 3 );
-		return [ $root . '/post-colophon-block.php' ];
+		return [ $root . '/trail-imprint-post-colophon.php' ];
 	}
 
 	private function extract_header( string $text, string $field ): string {
@@ -140,12 +140,12 @@ final class WporgReviewGuardsTest extends TestCase {
 	public function test_readme_declares_block_tag_source_code_and_matching_headers(): void {
 		$root     = dirname( __DIR__, 3 );
 		$readme   = (string) file_get_contents( $root . '/readme.txt' );
-		$main_php = (string) file_get_contents( $root . '/post-colophon-block.php' );
+		$main_php = (string) file_get_contents( $root . '/trail-imprint-post-colophon.php' );
 
 		$this->assertMatchesRegularExpression( '/^Tags:.*\bblock\b/im', $readme );
 		$this->assertMatchesRegularExpression( '/^== Source [Cc]ode ==$/m', $readme );
 		$this->assertStringContainsString( 'https://github.com/courtneyr-dev/post-colophon-block', $readme );
-		$this->assertStringContainsString( 'npm install && npm run build', $readme );
+		$this->assertStringContainsString( 'npm ci && npm run build', $readme );
 
 		$this->assertSame( $this->extract_header( $main_php, 'Version' ), $this->extract_header( $readme, 'Stable tag' ) );
 		$this->assertSame( $this->extract_header( $main_php, 'Requires at least' ), $this->extract_header( $readme, 'Requires at least' ) );
@@ -164,7 +164,7 @@ final class WporgReviewGuardsTest extends TestCase {
 		$install_step  = $steps[0] ?? [];
 		$target_folder = $install_step['options']['targetFolderName'] ?? null;
 
-		$this->assertSame( 'post-colophon-block', $target_folder );
+		$this->assertSame( 'trail-imprint-post-colophon', $target_folder );
 
 		$seed_php = (string) file_get_contents( $root . '/examples/seed-demo.php' );
 		$this->assertStringContainsString( 'serialize_block_attributes', $seed_php );

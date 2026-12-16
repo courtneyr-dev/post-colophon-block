@@ -1,12 +1,12 @@
-# AGENTS.md - Post Colophon Block
+# AGENTS.md - Trail Imprint – Post Colophon
 
 ## Project
 
-- Name: Post Colophon Block
-- Slug: `post-colophon-block`
+- Name: Trail Imprint – Post Colophon
+- Slug: `trail-imprint-post-colophon`
 - Block name: `post-colophon-block/colophon`
-- Text domain: `post-colophon-block`
-- Prefixes: `pcb_` (functions, hooks, handles), `PCB_` (constants), `--pcb-` (CSS custom properties), `pcb-` (CSS classes and DOM IDs)
+- Text domain: `trail-imprint-post-colophon`
+- Prefixes: `trail_imprint_` (functions, hooks, handles), `TRAIL_IMPRINT_` (constants), `--pcb-` (CSS custom properties), `pcb-` (CSS classes and DOM IDs)
 - Namespace: `PostColophonBlock`
 - Min WP: `6.7` | Tested up to: `7.2` | Min PHP: `8.2`
 - License: `GPL-2.0-or-later`

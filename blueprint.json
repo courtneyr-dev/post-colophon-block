@@ -1,9 +1,9 @@
 {
 	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
 	"meta": {
-		"title": "Post Colophon Block Demo",
+		"title": "Trail Imprint – Post Colophon Demo",
 		"author": "Courtney Robertson",
-		"description": "Try Post Colophon Block with sample posts showing a colophon with AIL text and media levels, a collapsible colophon, and RTL layout."
+		"description": "Try Trail Imprint – Post Colophon with sample posts showing a colophon with AIL text and media levels, a collapsible colophon, and RTL layout."
 	},
 	"landingPage": "/colophon-demo/",
 	"preferredVersions": {
@@ -26,12 +26,12 @@
 			},
 			"options": {
 				"activate": true,
-				"targetFolderName": "post-colophon-block"
+				"targetFolderName": "trail-imprint-post-colophon"
 			}
 		},
 		{
 			"step": "runPHP",
-			"code": "<?php require '/wordpress/wp-load.php'; require_once WP_PLUGIN_DIR . '/post-colophon-block/examples/seed-demo.php'; pcb_seed_demo_posts(); ?>"
+			"code": "<?php require '/wordpress/wp-load.php'; require_once WP_PLUGIN_DIR . '/trail-imprint-post-colophon/examples/seed-demo.php'; pcb_seed_demo_posts(); ?>"
 		}
 	]
 }

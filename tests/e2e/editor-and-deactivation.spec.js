@@ -3,7 +3,8 @@ const AxeBuilder = require( '@axe-core/playwright' ).default;
 
 const AXE_TAGS = [ 'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa' ];
 const BLOCK = '.wp-block-post-colophon-block-colophon';
-const PLUGIN_ROW = 'tr[data-plugin="post-colophon-block/post-colophon-block.php"]';
+const PLUGIN_ROW =
+	'tr[data-plugin="trail-imprint-post-colophon/trail-imprint-post-colophon.php"]';
 
 async function loginAs( page, username = 'admin', password = 'password' ) {
 	await page.goto( '/wp-login.php' );
@@ -46,7 +47,11 @@ async function openNewPost( page, title ) {
 	return frame;
 }
 
-async function insertColophonBlock( page ) {
+async function insertColophonBlock( page, useKeyboard = false ) {
+	const blocks = page
+		.frameLocator( 'iframe[name="editor-canvas"]' )
+		.locator( BLOCK );
+	const before = await blocks.count();
 	const inserterButton = page.locator(
 		'button.editor-document-tools__inserter-toggle'
 	);
@@ -54,7 +59,18 @@ async function insertColophonBlock( page ) {
 
 	const menu = page.locator( '.block-editor-inserter__menu' );
 	await menu.getByRole( 'searchbox' ).fill( 'colophon' );
-	await menu.getByRole( 'option', { name: 'Post Colophon' } ).click();
+	// Gutenberg replaces the unfiltered list after the search debounce.
+	await expect(
+		menu.locator( '.block-editor-inserter__block-list' )
+	).toBeHidden();
+	const option = menu.getByRole( 'option', { name: 'Post Colophon' } );
+	if ( useKeyboard ) {
+		await option.focus();
+		await option.press( 'Enter' );
+	} else {
+		await option.click();
+	}
+	await expect( blocks ).toHaveCount( before + 1, { timeout: 15000 } );
 
 	if ( ( await inserterButton.getAttribute( 'aria-pressed' ) ) === 'true' ) {
 		await inserterButton.click();
@@ -121,8 +137,10 @@ async function setPluginActive( page, active ) {
 
 test.describe( 'Editor round trip, collapsible output, defaults, and deactivation', () => {
 	test.skip(
-		( { browserName } ) => browserName !== 'chromium',
-		'Admin post authoring and plugin deactivation mutate shared DB state; executed on Chromium.'
+		( { browserName } ) =>
+			browserName !== 'chromium' &&
+			process.env.ISOLATED_PLAYGROUND_BROWSER !== browserName,
+		'Admin post authoring and plugin deactivation mutate shared DB state; run each browser with its own Playground.'
 	);
 
 	test( 'saves text and media levels, notes, and license, then survives deactivation', async ( {
@@ -350,17 +368,15 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		await expect(
 			wrapper.locator( `:scope > h3#${ labelledBy }.pcb-heading` )
 		).toHaveText( 'How this post was made' );
-		await expect(
-			summary.locator( 'h1, h2, h3, h4, h5, h6' )
-		).toHaveCount( 0 );
-		await expect(
-			details.locator( '.pcb-row--text dd' )
-		).toHaveText(
+		await expect( summary.locator( 'h1, h2, h3, h4, h5, h6' ) ).toHaveCount(
+			0
+		);
+		await expect( details.locator( '.pcb-row--text dd' ) ).toHaveText(
 			'AI Influence Level (AIL) 3: AI created, human full structure'
 		);
-		await expect(
-			details.locator( '.pcb-row--media dd' )
-		).toHaveText( 'AIL 5: AI created, human request' );
+		await expect( details.locator( '.pcb-row--media dd' ) ).toHaveText(
+			'AIL 5: AI created, human request'
+		);
 
 		await summary.focus();
 		await page.keyboard.press( 'Enter' );
@@ -382,14 +398,47 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			.getByRole( 'region', { name: 'Editor top bar' } )
 			.getByRole( 'button', { name: /^(Save|Update)$/ } )
 			.click();
-		await expect( page.getByText( 'Post updated.' ).first() ).toBeVisible(
-			{ timeout: 15000 }
-		);
+		await expect( page.getByText( 'Post updated.' ).first() ).toBeVisible( {
+			timeout: 15000,
+		} );
 
 		await page.goto( publishedUrl );
 		await expect(
 			page.locator( `${ BLOCK } details.pcb-details` )
 		).toHaveAttribute( 'open', '' );
+	} );
+
+	test( 'human review survives publishing and reload without AI levels', async ( {
+		page,
+	} ) => {
+		await loginAs( page );
+		const frame = await openNewPost( page, 'Image block review' );
+		await insertColophonBlock( page );
+		await openBlockSidebar( page );
+		await openPanel( page, 'Human review' );
+		const fields = {
+			'Reviewed by': 'Alex & Sam',
+			'Review date': '2026-12-14',
+			'WordPress version tested': '7.1',
+			'What the reviewer verified':
+				'Updated alt text <example> and saved.',
+		};
+		for ( const [ label, value ] of Object.entries( fields ) ) {
+			await page.getByLabel( label, { exact: true } ).fill( value );
+		}
+		const url = await publishCurrentPost( page );
+		await page.reload();
+		await waitForEditorReady( page );
+		await expect( frame.locator( BLOCK ) ).toBeVisible();
+		await assertNoBlockRecoveryWarning( frame );
+		await page.goto( url );
+		const block = page.locator( BLOCK );
+		await expect( block.locator( 'dt' ) ).toHaveText(
+			Object.keys( fields )
+		);
+		await expect( block.locator( 'dd' ) ).toHaveText(
+			Object.values( fields )
+		);
 	} );
 
 	test( 'an untouched block never claims a level and an empty block saves no markup', async ( {
@@ -400,7 +449,7 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		await loginAs( page );
 
 		const frame = await openNewPost( page, 'Defaults only colophon' );
-		await insertColophonBlock( page );
+		await insertColophonBlock( page, true );
 		await expect( frame.locator( BLOCK ) ).toHaveCount( 1 );
 		await openBlockSidebar( page );
 		await expect( page.getByLabel( 'Text level' ) ).toHaveValue( '' );
@@ -522,15 +571,18 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 				fake[ value ] = [ `ES ${ value }` ];
 			}
 			fake[ 'How this post was made' ] = [ 'ES heading' ];
-			window.wp.i18n.setLocaleData( fake, 'post-colophon-block' );
+			window.wp.i18n.setLocaleData( fake, 'trail-imprint-post-colophon' );
 			const translated = window.wp.i18n.__(
 				'Show details',
-				'post-colophon-block'
+				'trail-imprint-post-colophon'
 			);
 
 			const [ parsed ] = window.wp.blocks.parse( serialized );
 			const after = window.wp.blocks.getBlockContent( parsed );
-			window.wp.i18n.resetLocaleData( undefined, 'post-colophon-block' );
+			window.wp.i18n.resetLocaleData(
+				undefined,
+				'trail-imprint-post-colophon'
+			);
 			return {
 				translated,
 				isValid: parsed.isValid,
@@ -575,5 +627,329 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			.withTags( AXE_TAGS )
 			.analyze();
 		expect( collapsedResults.violations ).toEqual( [] );
+	} );
+
+	test( 'disclosure library separates authors, selections and published copies', async ( {
+		page,
+	} ) => {
+		test.setTimeout( 180000 );
+		page.setDefaultTimeout( 15000 );
+		const button = ( name ) =>
+			page.getByRole( 'button', { name, exact: true } );
+		const label = ( name ) => page.getByLabel( name, { exact: true } );
+		const start = async ( title, isPage = false ) => {
+			let frame;
+			if ( isPage ) {
+				await page.goto( '/wp-admin/post-new.php?post_type=page' );
+				frame = await waitForEditorReady( page );
+				const patterns = page.getByRole( 'dialog', {
+					name: 'Choose a pattern',
+				} );
+				if ( await patterns.isVisible() ) {
+					await patterns
+						.getByRole( 'button', { name: 'Close', exact: true } )
+						.click();
+				}
+				await frame
+					.getByRole( 'textbox', { name: 'Add title' } )
+					.fill( title );
+			} else {
+				frame = await openNewPost( page, title );
+			}
+			await insertColophonBlock( page );
+			await openBlockSidebar( page );
+			await openPanel( page, 'Disclosure library' );
+			return frame;
+		};
+		const add = async ( title, text ) => {
+			await label( 'Relationship or topic' ).fill( title );
+			await label( 'Disclosure text' ).fill( text );
+			await button( 'Add to library' ).click();
+		};
+		await loginAs( page );
+		const frame = await start( 'Selected disclosures' );
+		await add( 'Employment', 'I work for A & B.' );
+		await add( 'Sponsorship', 'Sample sponsor only' );
+		await expect(
+			page.getByText( 'Saved to your account.', { exact: true } )
+		).toBeVisible();
+		await label( 'Employment' ).check();
+		await expect( frame.locator( '.pcb-row--disclosure' ) ).toHaveCount(
+			1
+		);
+		const url = await publishCurrentPost( page );
+		await page.goto( url );
+		await expect( page.locator( '.pcb-row--disclosure' ) ).toHaveText(
+			'EmploymentI work for A & B.'
+		);
+		await expect( page.locator( 'body' ) ).not.toContainText(
+			'Sample sponsor only'
+		);
+		await page.evaluate( () => localStorage.clear() );
+		const full = await start( 'Full disclosures', true );
+		await button( 'Use all and refresh copies' ).click();
+		await expect( full.locator( '.pcb-row--disclosure' ) ).toHaveCount( 2 );
+		await button( 'Edit Employment' ).click();
+		await label( 'Disclosure text' ).fill( 'Former employer' );
+		await button( 'Save changes to library' ).click();
+		await expect(
+			full.locator( '.pcb-row--disclosure' ).first()
+		).toContainText( 'I work for' );
+		await button( 'Update this copy' ).click();
+		await expect(
+			full.locator( '.pcb-row--disclosure' ).first()
+		).toContainText( 'Former employer' );
+		await button( 'Remove Sponsorship' ).click();
+		const started = Date.now();
+		const responses = [];
+		page.on( 'response', ( response ) => {
+			if (
+				decodeURIComponent( response.url() ).includes(
+					'/wp/v2/users/me'
+				)
+			) {
+				responses.push( [
+					Date.now() - started,
+					response.request().method(),
+					response.status(),
+				] );
+			}
+		} );
+		await button( 'Confirm removal from library' ).click();
+		await expect( full.locator( '.pcb-row--disclosure' ) ).toHaveCount( 2 );
+		await expect(
+			button( 'Remove Sponsorship from this post' )
+		).toBeVisible();
+		const saved = page.getByText( 'Saved to your account.', {
+			exact: true,
+		} );
+		const pending = page.getByText(
+			'Saving to your account. Keep this editor open.',
+			{ exact: true }
+		);
+		const warning = page.getByText(
+			'Account save unconfirmed. Retry before leaving this editor.',
+			{ exact: true }
+		);
+		try {
+			await expect( saved.or( warning ) ).toBeVisible( {
+				timeout: 10000,
+			} );
+		} catch ( error ) {
+			if ( ! ( await pending.isVisible() ) ) {
+				throw error;
+			}
+			await expect( saved.or( warning ) ).toBeVisible( {
+				timeout: 10000,
+			} );
+		} finally {
+			process.stdout.write(
+				'Library confirmation ' +
+					JSON.stringify( {
+						elapsedMs: Date.now() - started,
+						pending: await pending.isVisible(),
+						warning: await warning.isVisible(),
+						responses,
+					} ) +
+					'\n'
+			);
+		}
+		await expect( warning ).toBeHidden();
+		await expect( saved ).toBeVisible();
+		const persisted = await page.evaluate( async () => {
+			const user = await window.wp.apiFetch( {
+				path: '/wp/v2/users/me?context=edit&_fields=meta',
+				cache: 'no-store',
+			} );
+			const entries =
+				user?.meta?.persisted_preferences?.[
+					'trail-imprint-post-colophon'
+				]?.library;
+			return (
+				Array.isArray( entries ) &&
+				entries.length === 1 &&
+				entries[ 0 ].title === 'Employment' &&
+				entries[ 0 ].text === 'Former employer'
+			);
+		} );
+		expect( persisted ).toBe( true );
+		await page
+			.getByRole( 'button', { name: 'Publish', exact: true } )
+			.click();
+		await page
+			.locator( '.editor-post-publish-panel' )
+			.getByRole( 'button', { name: 'Publish', exact: true } )
+			.click();
+		const view = page
+			.getByRole( 'link', { name: 'View Page', exact: true } )
+			.first();
+		await expect( view ).toBeVisible( { timeout: 15000 } );
+		await page.goto( await view.getAttribute( 'href' ) );
+		await expect( page.locator( '.pcb-row--disclosure' ) ).toHaveCount( 2 );
+		await expect(
+			page.locator( '.pcb-row--disclosure' ).first()
+		).toContainText( 'Former employer' );
+		await expect(
+			page.locator( '.pcb-row--disclosure' ).last()
+		).toContainText( 'Sample sponsor only' );
+		await page.goto( url );
+		await expect( page.locator( '.pcb-row--disclosure' ) ).toContainText(
+			'I work for'
+		);
+		await loginAs( page, 'author_e2e', 'password' );
+		await start( 'Other author' );
+		await expect( label( 'Relationship or topic' ) ).toBeVisible();
+		await expect( button( 'Edit Employment' ) ).toHaveCount( 0 );
+	} );
+	test( 'custom types survive reload and distinguish two board roles', async ( {
+		page,
+	} ) => {
+		test.setTimeout( 120000 );
+		await loginAs( page );
+		const frame = await openNewPost( page, 'Board disclosures' );
+		await insertColophonBlock( page );
+		const openLibrary = async () => {
+			await openBlockSidebar( page );
+			await openPanel( page, 'Disclosure library' );
+		};
+		await openLibrary();
+		const field = ( name ) => page.getByLabel( name, { exact: true } );
+		const add = page.getByRole( 'button', {
+			name: 'Add to library',
+			exact: true,
+		} );
+		const type = field( 'Disclosure type' );
+		const group = 'Local stewardship';
+		await expect(
+			page.locator(
+				'datalist option[value="Board service and leadership"]'
+			)
+		).toHaveCount( 1 );
+		for ( const title of [
+			'Example Arts Council',
+			'Example Music Council',
+		] ) {
+			await type.fill( group );
+			await field( 'Relationship or topic' ).fill( title );
+			await field( 'Role' ).fill( 'Trustee' );
+			await field( 'Disclosure text' ).fill( 'I served on this board.' );
+			await field( 'Start date' ).fill( '2025-02-01' );
+			await field( 'End date' ).fill( '2025-01-01' );
+			await expect( add ).toBeDisabled();
+			await field( 'End date' ).fill( '2025-12-01' );
+			await add.click();
+			await field( title ).check();
+		}
+		await expect(
+			page.getByText( 'Saved to your account.', { exact: true } )
+		).toBeVisible();
+		const url = await publishCurrentPost( page );
+		await page.reload();
+		await waitForEditorReady( page );
+		const rows = frame.locator( '.pcb-row--disclosure' );
+		await expect( rows ).toHaveCount( 2 );
+		await assertNoBlockRecoveryWarning( frame );
+		await rows.first().click();
+		await openLibrary();
+		await expect(
+			page.locator( 'datalist option[value="Local stewardship"]' )
+		).toHaveCount( 1 );
+		await page.goto( url );
+		const published = page.locator( '.pcb-row--disclosure' );
+		await expect( published.locator( 'dt' ) ).toHaveText( [
+			'Example Arts Council',
+			'Example Music Council',
+		] );
+		await expect( published.locator( 'dd' ) ).toHaveText( [
+			/Local stewardship.*Trustee.*Start date 2025-02-01.*End date 2025-12-01/,
+			/Local stewardship.*Trustee.*Start date 2025-02-01.*End date 2025-12-01/,
+		] );
+	} );
+	test( 'two roles at one organization have distinct controls and saved copies', async ( {
+		page,
+	} ) => {
+		test.setTimeout( 120000 );
+		await loginAs( page );
+		const frame = await openNewPost(
+			page,
+			'Two roles at one organization'
+		);
+		await insertColophonBlock( page );
+		const openLibrary = async () => {
+			await openBlockSidebar( page );
+			await openPanel( page, 'Disclosure library' );
+		};
+		await openLibrary();
+		const field = ( name ) => page.getByLabel( name, { exact: true } );
+		const add = page.getByRole( 'button', {
+			name: 'Add to library',
+			exact: true,
+		} );
+		const type = field( 'Disclosure type' );
+		const group = 'Board service and leadership';
+		await expect(
+			page.locator(
+				'datalist option[value="Board service and leadership"]'
+			)
+		).toHaveCount( 1 );
+		const title = 'Example Heritage Council';
+		const roles = [ 'Founding board member', 'Vice president' ];
+		for ( const role of roles ) {
+			await type.fill( group );
+			await field( 'Relationship or topic' ).fill( title );
+			await field( 'Role' ).fill( role );
+			await field( 'Disclosure text' ).fill( 'I serve as ' + role + '.' );
+			await add.click();
+			await expect(
+				page.getByText( 'Saved to your account.', { exact: true } )
+			).toBeVisible( { timeout: 25000 } );
+		}
+		const boxes = page.getByRole( 'checkbox', {
+			name: /^Example Heritage Council/,
+		} );
+		await expect( boxes ).toHaveCount( 2 );
+		for ( let i = 0; i < 2; i++ ) {
+			const box = boxes.nth( i );
+			await expect( box ).toHaveAccessibleDescription(
+				new RegExp( roles[ i ] )
+			);
+		}
+		for ( const role of roles ) {
+			const name = title + ' — ' + role;
+			await expect(
+				page.getByRole( 'checkbox', { name, exact: true } )
+			).toHaveCount( 1 );
+			for ( const action of [ 'Edit', 'Remove' ] ) {
+				await expect(
+					page.getByRole( 'button', {
+						name: action + ' ' + name,
+						exact: true,
+					} )
+				).toHaveCount( 1 );
+			}
+		}
+		await boxes.nth( 1 ).check();
+		const rows = frame.locator( '.pcb-row--disclosure' );
+		await expect( rows ).toHaveCount( 1 );
+		await expect( rows.first() ).toContainText( roles[ 1 ] );
+		await expect( boxes.first() ).not.toBeChecked();
+		await boxes.first().check();
+		await expect( rows ).toHaveCount( 2 );
+		const url = await publishCurrentPost( page );
+		await page.reload();
+		await waitForEditorReady( page );
+		await expect( rows ).toHaveCount( 2 );
+		await assertNoBlockRecoveryWarning( frame );
+		await page.goto( url );
+		const published = page.locator( '.pcb-row--disclosure' );
+		await expect( published.locator( 'dt' ) ).toHaveText( [
+			title,
+			title,
+		] );
+		for ( const role of roles ) {
+			await expect( published.filter( { hasText: role } ) ).toHaveCount(
+				1
+			);
+		}
 	} );
 } );

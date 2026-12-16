@@ -1,6 +1,6 @@
 # Accessibility (WCAG 2.2 AA)
 
-Post Colophon Block targets WCAG 2.2 Level AA in the block editor and on published posts.
+Trail Imprint – Post Colophon targets WCAG 2.2 Level AA in the block editor and on published posts.
 
 ## Landmarks, headings, and lists
 

@@ -1,10 +1,17 @@
+import Library from './library';
 import {
 	InspectorControls,
 	RichText,
 	store as blockEditorStore,
 	useBlockProps,
 } from '@wordpress/block-editor';
-import { PanelBody, SelectControl, ToggleControl } from '@wordpress/components';
+import {
+	PanelBody,
+	SelectControl,
+	TextControl,
+	TextareaControl,
+	ToggleControl,
+} from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { useEffect } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -19,8 +26,11 @@ import {
 	VALID_LEVELS,
 	VALID_LICENSES,
 	createInstanceId,
+	REVIEW_FIELDS,
+	disclosureDetails,
 	formatLevelText,
 	getLicenseDisplay,
+	normalizeDisclosures,
 	normalizeHeadingLevel,
 	normalizeLabels,
 	normalizeInstanceId,
@@ -103,13 +113,13 @@ function getLevelOptions( labels ) {
 		value,
 		label:
 			value === ''
-				? __( 'Not shown', 'post-colophon-block' )
+				? __( 'Not shown', 'trail-imprint-post-colophon' )
 				: formatLevelText( value, labels ),
 	} ) );
 }
 
 /**
- * Editor component for Post Colophon Block.
+ * Editor component for Trail Imprint – Post Colophon.
  *
  * @param {Object}                 props               Block editor props.
  * @param {Object}                 props.attributes    Block attributes.
@@ -136,6 +146,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		labels,
 	} = attributes;
 
+	const disclosures = normalizeDisclosures( attributes.disclosures );
 	const safeTextLevel = normalizeLevel( textLevel );
 	const safeMediaLevel = normalizeLevel( mediaLevel );
 	const safeLicense = normalizeLicense( license );
@@ -207,7 +218,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 			if ( heading === '' ) {
 				patch.heading = __(
 					'How this post was made',
-					'post-colophon-block'
+					'trail-imprint-post-colophon'
 				);
 			}
 			if ( needsLabels ) {
@@ -237,18 +248,24 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 
 	const notShownText = __(
 		'Not shown. Choose a level in the AI involvement panel.',
-		'post-colophon-block'
+		'trail-imprint-post-colophon'
 	);
 
 	return (
 		<>
 			<InspectorControls>
 				<PanelBody
-					title={ __( 'AI involvement', 'post-colophon-block' ) }
+					title={ __(
+						'AI involvement',
+						'trail-imprint-post-colophon'
+					) }
 					initialOpen={ true }
 				>
 					<SelectControl
-						label={ __( 'Text level', 'post-colophon-block' ) }
+						label={ __(
+							'Text level',
+							'trail-imprint-post-colophon'
+						) }
 						value={ safeTextLevel }
 						options={ levelOptions }
 						help={
@@ -256,7 +273,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								? levelRules[ safeTextLevel ]
 								: __(
 										'Nothing about AI involvement in the text is shown.',
-										'post-colophon-block'
+										'trail-imprint-post-colophon'
 									)
 						}
 						onChange={ ( next ) =>
@@ -270,7 +287,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					<SelectControl
 						label={ __(
 							'Images and media level',
-							'post-colophon-block'
+							'trail-imprint-post-colophon'
 						) }
 						value={ safeMediaLevel }
 						options={ levelOptions }
@@ -279,7 +296,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								? levelRules[ safeMediaLevel ]
 								: __(
 										'Nothing about AI involvement in images or media is shown.',
-										'post-colophon-block'
+										'trail-imprint-post-colophon'
 									)
 						}
 						onChange={ ( next ) =>
@@ -293,11 +310,11 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					<ToggleControl
 						label={ __(
 							'Link to the AIL scale',
-							'post-colophon-block'
+							'trail-imprint-post-colophon'
 						) }
 						help={ __(
 							'Adds the link "About the AI Influence Level scale" to Daniel Miessler’s page that defines the levels.',
-							'post-colophon-block'
+							'trail-imprint-post-colophon'
 						) }
 						checked={ Boolean( linkScale ) }
 						onChange={ ( next ) =>
@@ -308,28 +325,31 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 				</PanelBody>
 
 				<PanelBody
-					title={ __( 'License', 'post-colophon-block' ) }
+					title={ __( 'License', 'trail-imprint-post-colophon' ) }
 					initialOpen={ false }
 				>
 					<SelectControl
-						label={ __( 'License', 'post-colophon-block' ) }
+						label={ __( 'License', 'trail-imprint-post-colophon' ) }
 						value={ safeLicense }
 						options={ VALID_LICENSES.map( ( value ) => ( {
 							value,
 							label:
 								value === ''
-									? __( 'Not shown', 'post-colophon-block' )
+									? __(
+											'Not shown',
+											'trail-imprint-post-colophon'
+										)
 									: licenseLabels[ value ],
 						} ) ) }
 						help={
 							safeLicense === 'custom'
 								? __(
 										'Type the license text in the block.',
-										'post-colophon-block'
+										'trail-imprint-post-colophon'
 									)
 								: __(
 										'Creative Commons licenses link to their deed page.',
-										'post-colophon-block'
+										'trail-imprint-post-colophon'
 									)
 						}
 						onChange={ ( next ) =>
@@ -343,17 +363,23 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 				</PanelBody>
 
 				<PanelBody
-					title={ __( 'Display', 'post-colophon-block' ) }
+					title={ __( 'Display', 'trail-imprint-post-colophon' ) }
 					initialOpen={ false }
 				>
 					<SelectControl
-						label={ __( 'Heading level', 'post-colophon-block' ) }
+						label={ __(
+							'Heading level',
+							'trail-imprint-post-colophon'
+						) }
 						value={ String( safeHeadingLevel ) }
 						options={ VALID_HEADING_LEVELS.map( ( level ) => ( {
 							value: String( level ),
 							label: sprintf(
 								/* translators: %d: HTML heading level (2, 3, or 4). */
-								__( 'Heading %d', 'post-colophon-block' ),
+								__(
+									'Heading %d',
+									'trail-imprint-post-colophon'
+								),
 								level
 							),
 						} ) ) }
@@ -368,11 +394,11 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					<ToggleControl
 						label={ __(
 							'Let readers collapse this',
-							'post-colophon-block'
+							'trail-imprint-post-colophon'
 						) }
 						help={ __(
 							'Readers get a native disclosure they can open and close. The editor always shows the colophon open so you can edit it.',
-							'post-colophon-block'
+							'trail-imprint-post-colophon'
 						) }
 						checked={ Boolean( collapsible ) }
 						onChange={ ( next ) =>
@@ -385,7 +411,10 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					/>
 					{ collapsible && (
 						<ToggleControl
-							label={ __( 'Start open', 'post-colophon-block' ) }
+							label={ __(
+								'Start open',
+								'trail-imprint-post-colophon'
+							) }
 							checked={ Boolean( startOpen ) }
 							onChange={ ( next ) =>
 								setAttributes( { startOpen: Boolean( next ) } )
@@ -394,6 +423,40 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						/>
 					) }
 				</PanelBody>
+				<PanelBody
+					title={ __(
+						'Human review',
+						'trail-imprint-post-colophon'
+					) }
+					initialOpen={ false }
+				>
+					{ REVIEW_FIELDS.map( ( key ) => {
+						const Control =
+							key === 'verifiedSteps'
+								? TextareaControl
+								: TextControl;
+						return (
+							<Control
+								key={ key }
+								label={ savedLabels[ key ] }
+								{ ...( key === 'reviewDate'
+									? { type: 'date' }
+									: {} ) }
+								value={ attributes[ key ] || '' }
+								onChange={ ( value ) =>
+									setAttributes( { [ key ]: value } )
+								}
+							/>
+						);
+					} ) }
+				</PanelBody>
+				<Library
+					clientId={ clientId }
+					selected={ disclosures }
+					onChange={ ( items ) =>
+						setAttributes( { disclosures: items } )
+					}
+				/>
 			</InspectorControls>
 
 			<div { ...blockProps }>
@@ -405,11 +468,11 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					value={ heading }
 					placeholder={ __(
 						'Optional colophon heading',
-						'post-colophon-block'
+						'trail-imprint-post-colophon'
 					) }
 					aria-label={ __(
 						'Colophon heading',
-						'post-colophon-block'
+						'trail-imprint-post-colophon'
 					) }
 					onChange={ ( next ) => setAttributes( { heading: next } ) }
 				/>
@@ -418,13 +481,13 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						{ startOpen
 							? __(
 									'Readers see this open and can collapse it.',
-									'post-colophon-block'
+									'trail-imprint-post-colophon'
 								)
 							: sprintf(
 									/* translators: %s: text of the control that opens the colophon, such as "Show details". */
 									__(
 										'Readers see the heading and a “%s” control that opens the rest.',
-										'post-colophon-block'
+										'trail-imprint-post-colophon'
 									),
 									savedLabels.summary
 								) }
@@ -464,11 +527,11 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								value={ mediaNote }
 								placeholder={ __(
 									'How were images or media made? Example: Header image made in Midjourney from my sketch.',
-									'post-colophon-block'
+									'trail-imprint-post-colophon'
 								) }
 								aria-label={ __(
 									'Images and media note',
-									'post-colophon-block'
+									'trail-imprint-post-colophon'
 								) }
 								onChange={ ( next ) =>
 									setAttributes( { mediaNote: next } )
@@ -489,11 +552,11 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								value={ sourcesNote }
 								placeholder={ __(
 									'Tools, data, and sources you used. Links are allowed.',
-									'post-colophon-block'
+									'trail-imprint-post-colophon'
 								) }
 								aria-label={ __(
 									'Tools and sources',
-									'post-colophon-block'
+									'trail-imprint-post-colophon'
 								) }
 								onChange={ ( next ) =>
 									setAttributes( { sourcesNote: next } )
@@ -513,11 +576,11 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 									value={ licenseCustom }
 									placeholder={ __(
 										'Your license text. Example: Quote freely with a link back.',
-										'post-colophon-block'
+										'trail-imprint-post-colophon'
 									) }
 									aria-label={ __(
 										'Custom license text',
-										'post-colophon-block'
+										'trail-imprint-post-colophon'
 									) }
 									onChange={ ( next ) =>
 										setAttributes( { licenseCustom: next } )
@@ -531,12 +594,32 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								<span className="pcb-editor-muted">
 									{ __(
 										'Not shown. Choose a license in the License panel.',
-										'post-colophon-block'
+										'trail-imprint-post-colophon'
 									) }
 								</span>
 							) }
 						</dd>
 					</div>
+					{ disclosures.map( ( item ) => (
+						<div
+							key={ item.id }
+							className="pcb-row pcb-row--disclosure"
+						>
+							<dt className="pcb-term">{ item.title }</dt>
+							<dd className="pcb-desc">
+								{ disclosureDetails( item, savedLabels ) && (
+									<span className="pcb-relationship">
+										{ disclosureDetails(
+											item,
+											savedLabels
+										) }
+										<br />
+									</span>
+								) }
+								{ item.text }
+							</dd>
+						</div>
+					) ) }
 				</dl>
 				<RichText
 					tagName="p"
@@ -545,9 +628,12 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					value={ processNote }
 					placeholder={ __(
 						'How did a person review this post? Example: I wrote the draft and checked every AI suggestion before publishing.',
-						'post-colophon-block'
+						'trail-imprint-post-colophon'
 					) }
-					aria-label={ __( 'Process note', 'post-colophon-block' ) }
+					aria-label={ __(
+						'Process note',
+						'trail-imprint-post-colophon'
+					) }
 					onChange={ ( next ) =>
 						setAttributes( { processNote: next } )
 					}

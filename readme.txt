@@ -1,43 +1,57 @@
-=== Post Colophon Block ===
-Contributors: courtneyr-dev
-Tags: block, colophon, ai disclosure, provenance, license
+=== Trail Imprint – Post Colophon ===
+Contributors: courane01
+Tags: colophon, ai disclosure, credits, sources, block
 Requires at least: 6.7
 Tested up to: 7.2
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 Requires PHP: 8.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Add a colophon to any post: how it was made, how much AI touched the text and the images, which tools and sources you used, and the license.
+Add an AI disclosure to a WordPress post. Credit sources, name your tools and set separate AI levels for text and images.
 
 == Description ==
 
-Readers want to know how a post was made, and a single "AI was used" note doesn't tell them much. AI that fixed typos and AI that wrote every paragraph are different things, and an AI header image says nothing about who wrote the words.
+You wrote the trail guide and used AI to illustrate it. The **Post Colophon** block lets you explain each choice at the end of the post. Readers can see what you wrote, where the data came from and which parts you checked.
 
-**Post Colophon Block** adds one block, **Post Colophon** (`post-colophon-block/colophon`). You fill in only the rows that apply to the post:
+= Disclose AI use for text and images =
 
-* **Text:** how much AI touched the words, on the 0 to 6 AI Influence Level (AIL) scale.
-* **Images and media:** a separate AIL level for art, plus a note such as "Header image made in Midjourney from my sketch."
-* **Tools and sources:** the tools, data, and sources you used. Links are allowed.
-* **License:** a Creative Commons license (linked to its deed), all rights reserved, or your own wording.
-* **Process note:** a sentence on how a person reviewed the post.
+Choose an AI Influence Level (AIL) for the writing and another for images and media. Both start at **Not shown**. The block never assigns a level for you. Add a note about the illustration or explain how you checked the draft.
 
-A row only appears once you fill it in. An unset level shows nothing: the block never claims "AIL 0" for you.
+= Credit sources and show a license =
 
-The block saves plain HTML (a heading and a description list) into the post. There's no settings screen, no database table, and no request to any outside service. If you deactivate the plugin, every sentence of the colophon stays in your posts.
+Link to the original data, list your tools and choose a Creative Commons license, all rights reserved or custom wording. Empty fields stay out of the published post. Readers see the full colophon unless you enable a collapsible disclosure.
 
-Readers can also get a collapsible version. Turn on **Let readers collapse this** and the heading stays visible while the rows sit behind a native `<details>` disclosure whose label repeats the levels, for example "Show details · Text AIL 2 · Media AIL 4". It opens and closes with Enter or Space and prints expanded, in black text whatever colors you chose.
+= Record a human review =
+
+For a WordPress.org Docs article about the Image block, open Human review in the Post Colophon block settings. Enter the reviewer’s public name under Reviewed by, the Review date, the WordPress version tested and What the reviewer verified. For example, “I changed the alt text, saved the post and checked the published image.” Leave unknown fields blank. These public details describe a check you performed. The block does not verify it for you.
+
+= Reuse disclosures across posts =
+
+Save disclosures about employment, sponsorships, affiliate links or advisory roles in your WordPress account. In the Post Colophon block settings, open Disclosure library. Choose a disclosure type or enter your own. The library suggests custom types from your saved entries. Give each entry a public label under Relationship or topic and write the disclosure text. You can add an organization, role, current or former status and dates. To describe two board positions, save two entries under Board service and leadership. Only select the positions that apply to the article. Choose Add to library. Wait for “Saved to your account” before leaving the editor. If the save is unconfirmed, choose Retry account save. Check the entries that apply to this article. Only selected copies appear in the block.
+
+For a Disclosures page, insert Post Colophon, change its heading to Disclosures and choose Use all and refresh copies. Check the result before publishing. Repeat that step and save the page after adding or editing entries. To refresh a single entry, choose Update this copy. Removing an entry from your library leaves published copies intact. Open each affected post or page and find Saved copy only in the Disclosure library. Choose the removal button for that entry (for example, “Remove Sponsorship from this post”) and save the post or page. Use all and refresh copies keeps these saved copies until you remove them.
 
 == Privacy ==
 
-Post Colophon Block makes no external requests, sets no cookies or `localStorage` entries, and adds no REST API endpoints. The optional link to the AIL scale is off by default and only appears when you turn it on.
+Trail Imprint checks your account save through the built-in WordPress user API. WordPress stores the library in your editor preferences and can keep a recovery copy in the browser. Use public wording and keep confidential information out. Clearing editor preferences may remove your library. Remove unwanted entries before deleting the plugin. Selected text becomes part of the post and may remain in revisions and backups. The plugin adds no custom REST endpoint or external service. Readers can follow links you include, including license deeds and the optional AIL scale link.
 
 == Installation ==
 
-1. In WordPress admin, go to **Plugins > Add New Plugin**, or search the block inserter for "colophon".
-2. Install and activate **Post Colophon Block**.
-3. Edit a post and insert the **Post Colophon** block, usually at the end.
-4. Choose the text and media levels in the **AI involvement** panel, a license in the **License** panel, and fill in the notes on the canvas.
+1. In WordPress, open **Plugins > Add New Plugin > Upload Plugin**. Choose the plugin ZIP, select **Install Now** and activate it.
+2. Edit a post in the block editor. Search for **colophon** and insert **Post Colophon**.
+3. Open **AI involvement** in the block sidebar. Set **Text level** and **Images and media level** independently (2).
+4. Enter sources and a review note in the block. Choose a license in **License**. Save and preview your post (1).
+5. To show a summary first, enable **Let readers collapse this** in **Display** (3). Try **Show details** in the preview.
+
+== Screenshots ==
+
+1. A colophon credits survey data, links to CC BY 4.0 and says the author rewrote and checked two AI suggestions.
+2. The editor shows Text level 2 and Images and media level 4 beside a note about a trail sketch.
+3. A dark theme shows the closed disclosure with Show details and Text AIL 1.
+4. A right-to-left layout pairs an Arabic heading and review note with saved English labels.
+5. A human review names the reviewers, date, WordPress version and image instructions they verified.
+6. The disclosure library includes Employment in this article and leaves Sponsorship unchecked.
 
 == Frequently Asked Questions ==
 
@@ -61,7 +75,7 @@ Only if you turn on **Link to the AIL scale** in the **AI involvement** panel. I
 
 = What happens if I deactivate the plugin? =
 
-Your colophons stay. The block saves its text as HTML inside the post, so the heading, every row, the notes, and the license link keep showing. Only the block's styling goes away.
+Your colophons stay. The block saves its text as HTML inside the post, so the heading, every row, the notes, and the license link keep showing. You lose the plugin styles, print helper and block controls. Deleting the plugin also keeps saved HTML.
 
 = Can readers collapse it? =
 
@@ -69,11 +83,15 @@ Yes. Turn on **Let readers collapse this** in the **Display** panel. Readers see
 
 = What language does the colophon use? =
 
-The language your editor was in when you inserted the block. The block stores its labels, such as "Text" and "Show details", in the block itself, so changing the site language later doesn't change colophons you already published and doesn't break them in the editor. The first level row spells out "AI Influence Level (AIL)"; later mentions say "AIL".
+The block uses the translations available when you insert it (4). The block stores its labels, such as "Text" and "Show details", in the block itself, so changing the site language later doesn't change colophons you already published and doesn't break them in the editor. The first level row spells out "AI Influence Level (AIL)"; later mentions say "AIL".
 
 = Does it load JavaScript on the front end? =
 
-One small script, about 600 bytes, and only on pages that contain the block. It opens collapsed colophons before printing for browsers that don't support the CSS `::details-content` selector. Opening and closing the disclosure needs no JavaScript.
+A print helper opens closed disclosures before printing and restores them afterward. Opening and closing the disclosure needs no JavaScript.
+
+= Where can I get help? =
+
+Use the source repository's issue tracker for general questions. Follow SECURITY.md to report vulnerabilities privately.
 
 == Source Code ==
 
@@ -83,14 +101,17 @@ Unminified JavaScript, CSS, build configuration (`src/`, `package.json`), and th
 
 Build the compiled assets with `@wordpress/scripts`:
 
-    npm install && npm run build
+    git checkout 6858d426a1a3a872c56d55b11590e183eb26b0ac
+    npm ci && npm run build
 
 == Changelog ==
 
+= 0.2.0 =
+* Choose Editorial note, Role credits or Closing column in the block’s Styles panel. Use an HTML anchor under Advanced to link to a closing column.
+
 = 0.1.0 =
-* New: `post-colophon-block/colophon` block with static HTML saved in post content.
-* New: Separate AIL v2.0 levels for text and for images and media, each unset by default.
-* New: Tools and sources, process note, and license rows that appear only when filled in.
-* New: Optional collapsible layout using native `<details>` and `<summary>` under a visible heading, with a level hint in the label and print expansion.
-* New: Labels are stored with each block, so a later language change never invalidates saved colophons.
-* New: Opt-in link to the AIL scale page.
+* Add a static post colophon with separate AIL levels, source links, review notes and licensing.
+* Offer a collapsible view that expands for printing.
+
+* Save labels with the block to preserve wording across language changes.
+* Offer an optional link to the AIL scale.

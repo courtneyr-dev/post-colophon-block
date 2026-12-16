@@ -43,7 +43,7 @@ function parseOutputPath( argv, defaultOut ) {
  * Build a clean WordPress.org-compatible distribution ZIP using .distignore.
  */
 function main() {
-	const slug = 'post-colophon-block';
+	const slug = 'trail-imprint-post-colophon';
 	const scriptDir = path.dirname( fileURLToPath( import.meta.url ) );
 	const repoRoot = path.resolve( scriptDir, '..' );
 	const distignorePath = path.join( repoRoot, '.distignore' );
@@ -74,7 +74,7 @@ function main() {
 		] );
 
 		const requiredFiles = [
-			'post-colophon-block.php',
+			'trail-imprint-post-colophon.php',
 			'readme.txt',
 			'LICENSE',
 			'build/block.json',
