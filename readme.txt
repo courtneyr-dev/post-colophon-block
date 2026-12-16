@@ -46,7 +46,7 @@ Trail Imprint checks your account save through the built-in WordPress user API. 
 
 == Screenshots ==
 
-1. A published colophon credits survey data, links CC BY 4.0 and explains which paragraphs the author checked.
+1. A colophon credits survey data, links to CC BY 4.0 and says the author rewrote and checked two AI suggestions.
 2. The editor shows Text level 2 and Images and media level 4 beside a note about a trail sketch.
 3. A dark theme shows the closed disclosure with Show details and Text AIL 1.
 4. A right-to-left layout pairs an Arabic heading and review note with saved English labels.
