@@ -97,18 +97,145 @@ async function typeInto( frame, page, name, text ) {
 	await page.keyboard.type( text );
 }
 
+// Links the selected text, then waits until the link is in the block's data.
+async function linkSelection( page, attribute, url, expected ) {
+	await page.keyboard.press(
+		process.platform === 'darwin' ? 'Meta+k' : 'Control+k'
+	);
+	const urlInput = page.getByPlaceholder( 'Search or type URL' );
+	await urlInput.waitFor( { state: 'visible', timeout: 5000 } );
+	// Press real keys. In Firefox, WordPress clears this field when text
+	// arrives in one piece, which is how fill() sends it.
+	await urlInput.pressSequentially( url );
+	await urlInput.press( 'Enter' );
+	await expect
+		.poll( () =>
+			page.evaluate(
+				( name ) =>
+					String(
+						window.wp.data
+							.select( 'core/block-editor' )
+							.getBlocks()
+							.find(
+								( b ) =>
+									b.name === 'post-colophon-block/colophon'
+							).attributes[ name ]
+					),
+				attribute
+			)
+		)
+		.toBe( expected );
+}
+
+// Waits for the save itself, not for a message about it: the editor has
+// nothing left to save and the server returns the content the editor holds.
+async function waitForSavedPost( page ) {
+	await expect
+		.poll(
+			() =>
+				page.evaluate( async () => {
+					const { select, resolveSelect } = window.wp.data;
+					const editor = select( 'core/editor' );
+					// For Authors, WordPress rewrites entities and attribute
+					// order on save, so compare parsed elements.
+					const parsed = ( html ) =>
+						[
+							...new window.DOMParser()
+								.parseFromString( html, 'text/html' )
+								.body.querySelectorAll( '*' ),
+						].map( ( el ) => [
+							el.tagName,
+							el.textContent,
+							...[ ...el.attributes ]
+								.map( ( { name, value } ) => name + value )
+								.sort(),
+						] );
+					const state = {
+						saving: editor.isSavingPost(),
+						dirty: editor.isEditedPostDirty(),
+						status: editor.getCurrentPostAttribute( 'status' ),
+						contentSaved: false,
+					};
+					if ( ! state.saving && ! state.dirty ) {
+						const type = await resolveSelect( 'core' ).getPostType(
+							editor.getCurrentPostType()
+						);
+						const post = await window.wp.apiFetch( {
+							path: `/wp/v2/${
+								type.rest_base
+							}/${ editor.getCurrentPostId() }?context=edit&_fields=content`,
+							cache: 'no-store',
+						} );
+						state.contentSaved =
+							JSON.stringify( parsed( post.content.raw ) ) ===
+							JSON.stringify(
+								parsed( editor.getEditedPostContent() )
+							);
+					}
+					return state;
+				} ),
+			{ timeout: 15000 }
+		)
+		.toEqual( {
+			saving: false,
+			dirty: false,
+			status: 'publish',
+			contentSaved: true,
+		} );
+}
+
+// Waits until the account holds the editor's library and the plugin says so.
+async function waitForSavedLibrary( page, timeout = 10000 ) {
+	await expect
+		.poll(
+			() =>
+				page.evaluate( async () => {
+					const scope = 'trail-imprint-post-colophon';
+					const user = await window.wp.apiFetch( {
+						path: '/wp/v2/users/me?context=edit&_fields=meta',
+						cache: 'no-store',
+					} );
+					const texts = ( library = [] ) =>
+						JSON.stringify(
+							library.map( ( { id, title, text } ) => [
+								id,
+								title,
+								text,
+							] )
+						);
+					return {
+						stored:
+							texts(
+								user?.meta?.persisted_preferences?.[ scope ]
+									?.library
+							) ===
+							texts(
+								window.wp.data
+									.select( 'core/preferences' )
+									.get( scope, 'library' )
+							),
+						message: [
+							...document.querySelectorAll( 'p[role="status"]' ),
+						]
+							.map( ( el ) => el.textContent )
+							.join( '' ),
+					};
+				} ),
+			{ timeout }
+		)
+		.toEqual( { stored: true, message: 'Saved to your account.' } );
+}
+
 async function publishCurrentPost( page ) {
 	await page.getByRole( 'button', { name: 'Publish', exact: true } ).click();
 	await page
 		.locator( '.editor-post-publish-panel' )
 		.getByRole( 'button', { name: 'Publish', exact: true } )
 		.click();
-
-	const viewPostLink = page
-		.locator( '.editor-post-publish-panel' )
-		.getByRole( 'link', { name: 'View Post' } );
-	await expect( viewPostLink ).toBeVisible( { timeout: 15000 } );
-	return viewPostLink.getAttribute( 'href' );
+	await waitForSavedPost( page );
+	return page.evaluate( () =>
+		window.wp.data.select( 'core/editor' ).getCurrentPostAttribute( 'link' )
+	);
 }
 
 async function assertNoBlockRecoveryWarning( frame ) {
@@ -190,13 +317,12 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			for ( let i = 0; i < 'Style guide'.length; i++ ) {
 				await page.keyboard.press( 'Shift+ArrowLeft' );
 			}
-			await page.keyboard.press(
-				process.platform === 'darwin' ? 'Meta+k' : 'Control+k'
+			await linkSelection(
+				page,
+				'sourcesNote',
+				'https://example.org/style',
+				'Drafted in iA Writer. <a href="https://example.org/style">Style guide</a>'
 			);
-			const urlInput = page.getByPlaceholder( 'Search or type URL' );
-			await urlInput.waitFor( { state: 'visible', timeout: 5000 } );
-			await urlInput.fill( 'https://example.org/style' );
-			await urlInput.press( 'Enter' );
 
 			await typeInto(
 				frame,
@@ -398,9 +524,7 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			.getByRole( 'region', { name: 'Editor top bar' } )
 			.getByRole( 'button', { name: /^(Save|Update)$/ } )
 			.click();
-		await expect( page.getByText( 'Post updated.' ).first() ).toBeVisible( {
-			timeout: 15000,
-		} );
+		await waitForSavedPost( page );
 
 		await page.goto( publishedUrl );
 		await expect(
@@ -670,9 +794,7 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		const frame = await start( 'Selected disclosures' );
 		await add( 'Employment', 'I work for A & B.' );
 		await add( 'Sponsorship', 'Sample sponsor only' );
-		await expect(
-			page.getByText( 'Saved to your account.', { exact: true } )
-		).toBeVisible();
+		await waitForSavedLibrary( page );
 		await label( 'Employment' ).check();
 		await expect( frame.locator( '.pcb-row--disclosure' ) ).toHaveCount(
 			1
@@ -700,62 +822,12 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			full.locator( '.pcb-row--disclosure' ).first()
 		).toContainText( 'Former employer' );
 		await button( 'Remove Sponsorship' ).click();
-		const started = Date.now();
-		const responses = [];
-		page.on( 'response', ( response ) => {
-			if (
-				decodeURIComponent( response.url() ).includes(
-					'/wp/v2/users/me'
-				)
-			) {
-				responses.push( [
-					Date.now() - started,
-					response.request().method(),
-					response.status(),
-				] );
-			}
-		} );
 		await button( 'Confirm removal from library' ).click();
 		await expect( full.locator( '.pcb-row--disclosure' ) ).toHaveCount( 2 );
 		await expect(
 			button( 'Remove Sponsorship from this post' )
 		).toBeVisible();
-		const saved = page.getByText( 'Saved to your account.', {
-			exact: true,
-		} );
-		const pending = page.getByText(
-			'Saving to your account. Keep this editor open.',
-			{ exact: true }
-		);
-		const warning = page.getByText(
-			'Account save unconfirmed. Retry before leaving this editor.',
-			{ exact: true }
-		);
-		try {
-			await expect( saved.or( warning ) ).toBeVisible( {
-				timeout: 10000,
-			} );
-		} catch ( error ) {
-			if ( ! ( await pending.isVisible() ) ) {
-				throw error;
-			}
-			await expect( saved.or( warning ) ).toBeVisible( {
-				timeout: 10000,
-			} );
-		} finally {
-			process.stdout.write(
-				'Library confirmation ' +
-					JSON.stringify( {
-						elapsedMs: Date.now() - started,
-						pending: await pending.isVisible(),
-						warning: await warning.isVisible(),
-						responses,
-					} ) +
-					'\n'
-			);
-		}
-		await expect( warning ).toBeHidden();
-		await expect( saved ).toBeVisible();
+		await waitForSavedLibrary( page, 20000 );
 		const persisted = await page.evaluate( async () => {
 			const user = await window.wp.apiFetch( {
 				path: '/wp/v2/users/me?context=edit&_fields=meta',
@@ -773,18 +845,7 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			);
 		} );
 		expect( persisted ).toBe( true );
-		await page
-			.getByRole( 'button', { name: 'Publish', exact: true } )
-			.click();
-		await page
-			.locator( '.editor-post-publish-panel' )
-			.getByRole( 'button', { name: 'Publish', exact: true } )
-			.click();
-		const view = page
-			.getByRole( 'link', { name: 'View Page', exact: true } )
-			.first();
-		await expect( view ).toBeVisible( { timeout: 15000 } );
-		await page.goto( await view.getAttribute( 'href' ) );
+		await page.goto( await publishCurrentPost( page ) );
 		await expect( page.locator( '.pcb-row--disclosure' ) ).toHaveCount( 2 );
 		await expect(
 			page.locator( '.pcb-row--disclosure' ).first()
@@ -840,9 +901,7 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			await add.click();
 			await field( title ).check();
 		}
-		await expect(
-			page.getByText( 'Saved to your account.', { exact: true } )
-		).toBeVisible();
+		await waitForSavedLibrary( page );
 		const url = await publishCurrentPost( page );
 		await page.reload();
 		await waitForEditorReady( page );
@@ -900,9 +959,7 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			await field( 'Role' ).fill( role );
 			await field( 'Disclosure text' ).fill( 'I serve as ' + role + '.' );
 			await add.click();
-			await expect(
-				page.getByText( 'Saved to your account.', { exact: true } )
-			).toBeVisible( { timeout: 25000 } );
+			await waitForSavedLibrary( page, 25000 );
 		}
 		const boxes = page.getByRole( 'checkbox', {
 			name: /^Example Heritage Council/,
