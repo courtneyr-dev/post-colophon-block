@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Trail Imprint – Post Colophon
  * Plugin URI:        https://github.com/courtneyr-dev/post-colophon-block
- * Description:       A per-post colophon block that records how a post was made: AI involvement for text and media, tools, sources, and license, saved as static HTML.
+ * Description:       Add a post colophon with AI disclosures for text and media, sources, tools and licensing. WordPress saves it as static HTML.
  * Version:           0.2.0
  * Requires at least: 6.7
  * Requires PHP:      8.2
