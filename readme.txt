@@ -40,9 +40,9 @@ Trail Imprint checks your account save through the built-in WordPress user API. 
 
 1. In WordPress, open **Plugins > Add New Plugin > Upload Plugin**. Choose the plugin ZIP, select **Install Now** and activate it.
 2. Edit a post in the block editor. Search for **colophon** and insert **Post Colophon**.
-3. Open **AI involvement** in the block sidebar. Set **Text level** and **Images and media level** independently (2).
-4. Enter sources and a review note in the block. Choose a license in **License**. Save and preview your post (1).
-5. To show a summary first, enable **Let readers collapse this** in **Display** (3). Try **Show details** in the preview.
+3. Open **AI involvement** in the block sidebar. Set **Text level** and **Images and media level** independently. Screenshot 2 shows both settings.
+4. Enter sources and a review note in the block. Choose a license in **License**. Save and preview your post. Screenshot 1 shows a published example.
+5. To show a summary first, enable **Let readers collapse this** in **Display**. Try **Show details** in the preview. Screenshot 3 shows the closed summary.
 
 == Screenshots ==
 
@@ -83,7 +83,7 @@ Yes. Turn on **Let readers collapse this** in the **Display** panel. Readers see
 
 = What language does the colophon use? =
 
-The block uses the translations available when you insert it (4). The block stores its labels, such as "Text" and "Show details", in the block itself, so changing the site language later doesn't change colophons you already published and doesn't break them in the editor. The first level row spells out "AI Influence Level (AIL)"; later mentions say "AIL".
+The block uses the translations available when you insert it. Screenshot 4 shows saved English labels in a right-to-left layout. The block stores its labels, such as "Text" and "Show details", in the block itself, so changing the site language later doesn't change colophons you already published and doesn't break them in the editor. The first level row spells out "AI Influence Level (AIL)"; later mentions say "AIL".
 
 = Does it load JavaScript on the front end? =
 
