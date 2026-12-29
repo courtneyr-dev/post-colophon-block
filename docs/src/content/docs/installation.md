@@ -7,12 +7,12 @@ Trail Imprint requires WordPress 6.7 or later and PHP 8.2 or later. You’ll nee
 
 ## Install from WordPress.org
 
-1. In your dashboard, open **Plugins** and choose **Add New Plugin**.
+1. In your dashboard, open **Plugins**. Choose **Add Plugin** (**Add New Plugin** in WordPress 6.7).
 2. Search for **Trail Imprint**. Check that the result says **Trail Imprint – Post Colophon** by Courtney Robertson.
 3. Choose **Install Now**, then **Activate**.
 4. Open a draft in the block editor. Search the block inserter for **Post Colophon**.
 
-If your site requires a ZIP, download [Trail Imprint from WordPress.org](https://wordpress.org/plugins/trail-imprint-post-colophon/). Under **Add New Plugin**, choose **Upload Plugin**, select the ZIP, choose **Install Now** and activate the plugin.
+If your site requires a ZIP, download [Trail Imprint from WordPress.org](https://wordpress.org/plugins/trail-imprint-post-colophon/). On the Add Plugins screen, choose **Upload Plugin**, select the ZIP and choose **Install Now**. Then activate the plugin.
 
 ## If you tried the earlier Post Colophon Block
 

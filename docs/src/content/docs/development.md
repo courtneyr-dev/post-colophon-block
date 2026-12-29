@@ -26,6 +26,8 @@ Use a test site with a draft. Add a heading, a source link and a media note. Try
 
 ## How the block saves content
 
-The [save function](https://github.com/courtneyr-dev/post-colophon-block/blob/main/src/save.js) writes a section and a description list into the post. The optional disclosure uses `details` and `summary`. The saved labels travel with the block. The [print helper](https://github.com/courtneyr-dev/post-colophon-block/blob/main/src/view.js) handles the print preview. There’s no PHP render callback.
+The [save function](https://github.com/courtneyr-dev/post-colophon-block/blob/main/src/save.js) writes the colophon into the post. A heading gives the block a `section` wrapper. Without a heading, it uses a `div`. The disclosure rows form a description list. A process note on its own needs only a paragraph.
+
+The collapsible layout uses `details` and `summary`. The saved labels travel with the block. The [print helper](https://github.com/courtneyr-dev/post-colophon-block/blob/main/src/view.js) handles the print preview. There’s no PHP render callback.
 
 To test an update, reopen a saved draft and check for block validation errors before saving. Compare its text and links with the earlier preview.

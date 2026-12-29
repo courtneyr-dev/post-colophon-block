@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { readVersion } from '../src/read-version.mjs';
+import meta from '../src/site-meta.mjs';
 
 const fixture = (version) => `<?php\n/**\n * Plugin Name: Example\n * Version: ${version}\n */\n`;
 
@@ -41,4 +42,18 @@ test('the built home page and SoftwareApplication both use the plugin version', 
 	const scripts = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
 	const apps = scripts.map((match) => JSON.parse(match[1])).filter((item) => item['@type'] === 'SoftwareApplication');
 	assert.deepEqual(apps.map((item) => item.softwareVersion), [version]);
+});
+
+test('the guide and structured metadata match the minimum WordPress and PHP versions', () => {
+	const source = readFileSync(new URL('../../trail-imprint-post-colophon.php', import.meta.url), 'utf8');
+	const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+	const wp = source.match(/^\s*\*\s*Requires at least:\s*([\d.]+)\s*$/mi)?.[1];
+	const php = source.match(/^\s*\*\s*Requires PHP:\s*([\d.]+)\s*$/mi)?.[1];
+	assert.equal(wp, meta.requiresWP);
+	assert.equal(php, meta.requiresPHP);
+	assert.ok(html.includes('WordPress ' + wp + ' or later'));
+	assert.ok(html.includes('PHP ' + php + ' or later'));
+	assert.ok(html.includes('"operatingSystem":"WordPress ' + wp + ' or newer"'));
+	assert.ok(html.includes('"softwareRequirements":"PHP ' + php + ' or newer"'));
+	assert.doesNotMatch(html, /<meta\b[^>]*\bname=["']generator["']/i);
 });

@@ -6,7 +6,9 @@ import Default from '@astrojs/starlight/components/Head.astro';
 import version from '../plugin-version.mjs';
 import meta from '../site-meta.mjs';
 
-const isHome = Astro.locals.starlightRoute.id === '';
+const route = Astro.locals.starlightRoute;
+route.head = route.head.filter((item) => !(item.tag === 'meta' && item.attrs?.name === 'generator'));
+const isHome = route.id === '';
 const homeUrl = `${meta.site}${meta.base}/`;
 
 const webSite = {
