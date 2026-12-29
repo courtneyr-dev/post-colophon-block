@@ -51,8 +51,14 @@ test('the guide and structured metadata match the minimum WordPress and PHP vers
 	const php = source.match(/^\s*\*\s*Requires PHP:\s*([\d.]+)\s*$/mi)?.[1];
 	assert.equal(wp, meta.requiresWP);
 	assert.equal(php, meta.requiresPHP);
-	assert.ok(html.includes('WordPress ' + wp + ' or later'));
-	assert.ok(html.includes('PHP ' + php + ' or later'));
+	const install = readFileSync(new URL('../dist/installation/index.html', import.meta.url), 'utf8');
+	const development = readFileSync(new URL('../dist/development/index.html', import.meta.url), 'utf8');
+	for (const [path, page] of [['home', html], ['installation', install], ['development', development]]) {
+		assert.ok(page.includes('PHP ' + php + ' or later'), 'Check the PHP requirement on ' + path);
+		if (path !== 'development') {
+			assert.ok(page.includes('WordPress ' + wp + ' or later'), 'Check the WordPress requirement on ' + path);
+		}
+	}
 	assert.ok(html.includes('"operatingSystem":"WordPress ' + wp + ' or newer"'));
 	assert.ok(html.includes('"softwareRequirements":"PHP ' + php + ' or newer"'));
 	assert.doesNotMatch(html, /<meta\b[^>]*\bname=["']generator["']/i);
