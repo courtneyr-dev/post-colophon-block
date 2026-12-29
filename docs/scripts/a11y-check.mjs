@@ -15,7 +15,8 @@ let browser;
 try {
 	browser = await chromium.launch();
 	for (const [colorScheme, width] of [['light', 1280], ['dark', 390]]) {
-		const page = await browser.newPage({ colorScheme, viewport: { width, height: 900 } });
+		const context = await browser.newContext({ colorScheme, viewport: { width, height: 900 } });
+		const page = await context.newPage();
 		await page.route('**/*', (route) =>
 			new URL(route.request().url()).origin === origin ? route.continue() : route.abort()
 		);
@@ -39,7 +40,7 @@ try {
 				console.error(issue.id, issue.help, issue.nodes.map((node) => node.target));
 			}
 		}
-		await page.close();
+		await context.close();
 	}
 } finally {
 	await browser?.close();
