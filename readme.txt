@@ -38,7 +38,7 @@ Trail Imprint checks your account save through the built-in WordPress user API. 
 
 == Installation ==
 
-1. In WordPress, open **Plugins > Add New Plugin > Upload Plugin**. Choose the plugin ZIP, select **Install Now** and activate it.
+1. Open **Plugins** and choose **Add Plugin** or **Add New Plugin**, depending on your WordPress version. Search for **Trail Imprint**, choose **Install Now** and activate the plugin. If you already have the ZIP, use **Upload Plugin** on the same screen.
 2. Edit a post in the block editor. Search for **colophon** and insert **Post Colophon**.
 3. Open **AI involvement** in the block sidebar. Set **Text level** and **Images and media level** independently. Screenshot 2 shows both settings.
 4. Enter sources and a review note in the block. Choose a license in **License**. Save and preview your post. Screenshot 1 shows a published example.
@@ -106,12 +106,13 @@ Build the compiled assets with `@wordpress/scripts`:
 
 == Changelog ==
 
-= 0.2.0 =
-* Choose Editorial note, Role credits or Closing column in the block’s Styles panel. Use an HTML anchor under Advanced to link to a closing column.
+### 0.2.0
 
-= 0.1.0 =
-* Add a static post colophon with separate AIL levels, source links, review notes and licensing.
-* Offer a collapsible view that expands for printing.
+* **Three colophon styles.** Choose Editorial note, Role credits or Closing column in the block’s Styles panel. [Compare the three styles](https://courtneyr-dev.github.io/post-colophon-block/display/#change-the-style).
+* **A link to your credits.** Give the closing column an HTML anchor such as `credits` under Advanced. A link to `#credits` takes readers straight to it.
 
-* Save labels with the block to preserve wording across language changes.
-* Offer an optional link to the AIL scale.
+### 0.1.0
+
+* **Separate disclosures for text and images.** [Add a Post Colophon](https://courtneyr-dev.github.io/post-colophon-block/first-colophon/) and choose an AI Influence Level for each. You can include a link to the scale.
+* **Sources and review notes.** Credit your sources, explain what you checked and add a license. The block saves the text and labels with your post, so changing the site language preserves the original wording.
+* **A shorter display.** Readers can [expand a summary](https://courtneyr-dev.github.io/post-colophon-block/display/#show-a-summary-first) to see the details. Printing opens them automatically.
