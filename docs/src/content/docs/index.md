@@ -27,3 +27,9 @@ In this example (1), the writer links to the survey data, credits the image tool
 [Install Trail Imprint](./installation/) from [WordPress.org](https://wordpress.org/plugins/trail-imprint-post-colophon/). You need WordPress 6.7 or later, PHP 8.2 or later and the block editor.
 
 If you’re building a theme, [check how the block saves content](./development/) before changing its styles.
+
+## Check your first result
+
+Add Post Colophon to a draft with a screenshot and a banner. In AI involvement, set a level for images and media and leave text at Not shown. Explain which image used AI. Save and reopen the draft, then preview it.
+
+If a text level appears, select the block again and reset the text choice to Not shown. If the credits start collapsed, tab to the summary and press Enter to read the note.

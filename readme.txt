@@ -14,6 +14,8 @@ Add an AI disclosure to a WordPress post. Credit sources, name your tools and se
 
 You wrote the trail guide and used AI to illustrate it. The **Post Colophon** block lets you explain each choice at the end of the post. Readers can see what you wrote, where the data came from and which parts you checked.
 
+[Add your first colophon](https://courtneyr-dev.github.io/post-colophon-block/first-colophon/) or [read the Trail Imprint handbook](https://courtneyr-dev.github.io/post-colophon-block/). [See a published disclosure](https://courtneyr.dev/2026/12/30/trail-imprint-wordpress-ai-disclosure/) that distinguishes a banner from screenshots.
+
 = Disclose AI use for text and images =
 
 Choose an AI Influence Level (AIL) for the writing and another for images and media. Both start at **Not shown**. The block never assigns a level for you. Add a note about the illustration or explain how you checked the draft.
@@ -54,6 +56,10 @@ Trail Imprint checks your account save through the built-in WordPress user API. 
 6. The disclosure library includes Employment in this article and leaves Sponsorship unchecked.
 
 == Frequently Asked Questions ==
+
+= Can I disclose AI use for a banner without assigning a level to my writing? =
+
+Yes. In **AI involvement**, leave the text level at **Not shown**. Set the media level and add a note identifying the banner. Preview the credits to confirm the note makes clear which images you created with AI.
 
 = What is AIL? =
 
