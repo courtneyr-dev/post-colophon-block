@@ -1,5 +1,9 @@
 # Trail Imprint – Post Colophon
 
+[Add a colophon to a draft](https://courtneyr-dev.github.io/post-colophon-block/first-colophon/)
+
+Compare the saved HTML for a media-only disclosure with a post that has both levels. The first example should omit the text level.
+
 A WordPress Block Directory plugin that adds one block, `post-colophon-block/colophon`, for a per-post colophon: how the post was made, how much AI touched the text and the media, which tools and sources you used, and the license.
 
 If you activate both plugins, Post Colophon Block registers the block. Deactivate Post Colophon Block to use Trail Imprint. Existing posts keep the same block name and saved HTML.
