@@ -57,7 +57,7 @@ Trail Imprint checks your account save through the built-in WordPress user API. 
 
 = What is AIL? =
 
-AIL is the AI Influence Level scale by Daniel Miessler, version 2.0 (updated October 24, 2026). It rates how much AI shaped a piece, from AIL 0 (human created, no AI involved) to AIL 6 (AI initiated, no human involvement). The scale rates text and art separately, which is why the block has two levels. Read the scale at https://danielmiessler.com/blog/ai-influence-level-ail.
+AIL is the [AI Influence Level scale](https://danielmiessler.com/blog/ai-influence-level-ail) by [Daniel Miessler](https://danielmiessler.com/), version 2.0 (updated October 24, 2026). It rates how much AI shaped a piece, from AIL 0 (human created, no AI involved) to AIL 6 (AI initiated, no human involvement). The scale rates text and art separately, which is why the block has two levels.
 
 The seven levels the block uses:
 
