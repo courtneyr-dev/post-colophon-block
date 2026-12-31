@@ -441,6 +441,108 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		}
 	} );
 
+	test( 'shared photo and separate illustration survive reload and deactivation', async ( {
+		page,
+	} ) => {
+		await loginAs( page );
+		const frame = await openNewPost( page, 'Mixed tutorial credits' );
+		const ids = await page.evaluate( async () => {
+			const { apiFetch, blocks, data } = window.wp;
+			const media = [];
+			for ( const name of [ 'photo', 'illustration' ] ) {
+				const canvas = document.createElement( 'canvas' );
+				canvas.width = canvas.height = 32;
+				const ctx = canvas.getContext( '2d' );
+				ctx.fillStyle = name === 'photo' ? 'navy' : 'orange';
+				ctx.fillRect( 0, 0, 32, 32 );
+				const form = new FormData();
+				form.append(
+					'file',
+					await new Promise( ( resolve ) => canvas.toBlob( resolve ) ),
+					name + '.png'
+				);
+				media.push(
+					await apiFetch( {
+						path: '/wp/v2/media',
+						method: 'POST',
+						body: form,
+					} )
+				);
+			}
+			const [ photo, art ] = media;
+			await data
+				.dispatch( 'core/editor' )
+				.editPost( { featured_media: photo.id } );
+			const children = media.map( ( item ) =>
+				blocks.createBlock( 'core/image', {
+					id: item.id,
+					url: item.source_url,
+					alt: item.id === photo.id ? 'Trail photo' : 'Sketch',
+				} )
+			);
+			await data
+				.dispatch( 'core/block-editor' )
+				.insertBlocks( [
+					blocks.createBlock( 'core/gallery', {}, children ),
+					blocks.createBlock( 'core/cover', {
+						backgroundType: 'video',
+						id: 999999,
+						url: '/fixture-video.mp4',
+					} ),
+				] );
+			return [ photo.id, art.id ];
+		} );
+		await insertColophonBlock( page );
+		await openBlockSidebar( page );
+		await openPanel( page, 'Image disclosures' );
+		await page
+			.getByRole( 'button', { name: 'Add remaining post images' } )
+			.click();
+		await expect( page.getByLabel( 'Public image name' ) ).toHaveCount( 2 );
+		const group = ( id ) =>
+			page.getByRole( 'group', { name: 'Media #' + id, exact: true } );
+		await group( ids[ 0 ] )
+			.getByLabel( 'Public image name' )
+			.fill( 'Trail photo' );
+		await group( ids[ 0 ] ).getByLabel( 'Image AI level' ).selectOption( '0' );
+		await group( ids[ 1 ] )
+			.getByLabel( 'Public image name' )
+			.fill( 'Illustration' );
+		await group( ids[ 1 ] )
+			.getByLabel( 'How you made this image, tools and credits' )
+			.fill( 'From my sketch' );
+		const url = await publishCurrentPost( page );
+		await page.reload();
+		await waitForEditorReady( page );
+		await expect(
+			frame.locator( BLOCK + ' .pcb-image-credits li' )
+		).toHaveCount( 2 );
+		await assertNoBlockRecoveryWarning( frame );
+		const checkCredits = async () => {
+			await page.goto( url );
+			const rows = page.locator( BLOCK + ' .pcb-image-credits li' );
+			await expect( rows ).toHaveCount( 2 );
+			await expect( rows.first() ).toContainText( 'Trail photo' );
+			await expect( rows.first() ).toHaveAttribute( 'data-ail-image', '0' );
+			await expect( rows.last() ).toContainText( 'Illustration' );
+			await expect( rows.last() ).toContainText( 'From my sketch' );
+			await expect( rows.last() ).not.toHaveAttribute( 'data-ail-image' );
+			await expect( page.locator( BLOCK ) ).not.toHaveAttribute(
+				'data-ail-media'
+			);
+		};
+		await checkCredits();
+		try {
+			await setPluginActive( page, false );
+			await expect(
+				page.locator( PLUGIN_ROW + ' span.activate a' )
+			).toBeVisible();
+			await checkCredits();
+		} finally {
+			await setPluginActive( page, true );
+		}
+	} );
+
 	test( 'collapsible colophon keeps its heading, saves details/summary, and Start open adds open', async ( {
 		page,
 	} ) => {

@@ -1,3 +1,4 @@
+import { ImageList, ImagePanel } from './image-credits';
 import Library from './library';
 import {
 	InspectorControls,
@@ -22,6 +23,7 @@ import {
 	getLocaleLabels,
 } from './i18n';
 import {
+	publishedImages,
 	VALID_HEADING_LEVELS,
 	VALID_LEVELS,
 	VALID_LICENSES,
@@ -146,6 +148,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		labels,
 	} = attributes;
 
+	const credits = publishedImages( attributes.imageCredits );
 	const disclosures = normalizeDisclosures( attributes.disclosures );
 	const safeTextLevel = normalizeLevel( textLevel );
 	const safeMediaLevel = normalizeLevel( mediaLevel );
@@ -295,7 +298,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 							safeMediaLevel !== ''
 								? levelRules[ safeMediaLevel ]
 								: __(
-										'Nothing about AI involvement in images or media is shown.',
+										'No overall media level is shown.',
 										'trail-imprint-post-colophon'
 									)
 						}
@@ -323,6 +326,13 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						__nextHasNoMarginBottom
 					/>
 				</PanelBody>
+				<ImagePanel
+					value={ attributes.imageCredits }
+					options={ levelOptions }
+					onChange={ ( imageCredits ) =>
+						setAttributes( { imageCredits } )
+					}
+				/>
 
 				<PanelBody
 					title={ __( 'License', 'trail-imprint-post-colophon' ) }
@@ -516,9 +526,12 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 									{ previewMediaLevel }
 								</span>
 							) : (
-								<span className="pcb-editor-muted">
-									{ notShownText }
-								</span>
+								! credits.length &&
+								! mediaNote && (
+									<span className="pcb-editor-muted">
+										{ notShownText }
+									</span>
+								)
 							) }
 							<RichText
 								tagName="span"
@@ -536,6 +549,10 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								onChange={ ( next ) =>
 									setAttributes( { mediaNote: next } )
 								}
+							/>
+							<ImageList
+								entries={ credits }
+								labels={ savedLabels }
 							/>
 						</dd>
 					</div>
@@ -639,7 +656,9 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					}
 				/>
 				{ linkScale &&
-					( safeTextLevel !== '' || safeMediaLevel !== '' ) && (
+					( safeTextLevel !== '' ||
+						safeMediaLevel !== '' ||
+						credits.some( ( item ) => item.level ) ) && (
 						<p className="pcb-scale">
 							<span className="pcb-editor-link-preview">
 								{ savedLabels.scaleLink }

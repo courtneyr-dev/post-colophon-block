@@ -1,0 +1,282 @@
+import {
+	Button,
+	PanelBody,
+	SelectControl,
+	TextControl,
+	TextareaControl,
+} from '@wordpress/components';
+import { store as blockEditorStore } from '@wordpress/block-editor';
+import { useEffect, useMemo, useState } from '@wordpress/element';
+import { useDispatch, useSelect } from '@wordpress/data';
+import { __, sprintf } from '@wordpress/i18n';
+import {
+	findPostImages,
+	formatLevelText,
+	imageEntries,
+	linkedImage,
+} from './model';
+
+export function ImageList( { entries, labels } ) {
+	if ( ! entries.length ) {
+		return null;
+	}
+	return (
+		<ul className="pcb-image-credits">
+			{ entries.map( ( item, index ) => (
+				<li key={ index } data-ail-image={ item.level || undefined }>
+					<strong>{ item.label.trim() }</strong>
+					{ ' — ' }
+					{ formatLevelText( item.level, labels, true ) }
+					{ item.level && item.note.trim() ? '. ' : '' }
+					{ item.note.trim() }
+				</li>
+			) ) }
+		</ul>
+	);
+}
+
+function useSiteKey() {
+	const [ site, setSite ] = useState( null );
+	useEffect( () => {
+		const { origin, pathname } = window.location;
+		const admin = pathname.lastIndexOf( '/wp-admin/' );
+		if ( admin < 0 || ! window.crypto?.subtle ) {
+			setSite( '' );
+			return;
+		}
+		const bytes = new TextEncoder().encode(
+			origin + pathname.slice( 0, admin )
+		);
+		window.crypto.subtle.digest( 'SHA-256', bytes ).then(
+			( digest ) =>
+				setSite(
+					Array.from( new Uint8Array( digest ), ( byte ) =>
+						byte.toString( 16 ).padStart( 2, '0' )
+					).join( '' )
+				),
+			() => setSite( '' )
+		);
+	}, [] );
+	return site;
+}
+
+export function ImagePanel( { value, onChange, options } ) {
+	const entries = imageEntries( value );
+	const site = useSiteKey();
+	const { selectBlock } = useDispatch( blockEditorStore );
+	const { blocks, featured } = useSelect( ( select ) => {
+		const featuredId =
+			select( 'core/editor' )?.getEditedPostAttribute?.(
+				'featured_media'
+			);
+		return {
+			blocks: select( blockEditorStore ).getBlocks(),
+			featured: featuredId,
+		};
+	}, [] );
+	const images = useMemo(
+		() => findPostImages( blocks, featured ),
+		[ blocks, featured ]
+	);
+	const available = site
+		? images.filter(
+				( image ) =>
+					! entries.some(
+						( entry ) =>
+							entry.site === site && entry.id === image.id
+					)
+			)
+		: [];
+	const choices = [
+		{
+			value: '',
+			label: __( 'Select an image', 'trail-imprint-post-colophon' ),
+		},
+		...available.map( ( { id, alt } ) => ( {
+			value: String( id ),
+			label:
+				'#' +
+				id +
+				' ' +
+				( id === featured
+					? __( 'Featured image', 'trail-imprint-post-colophon' )
+					: alt ),
+		} ) ),
+	];
+	const add = ( selected ) =>
+		onChange( [
+			...entries,
+			...selected.map( ( { id } ) => ( {
+				id,
+				site: id ? site : '',
+				label: '',
+				level: '',
+				note: '',
+			} ) ),
+		] );
+	return (
+		<PanelBody
+			title={ __( 'Image disclosures', 'trail-imprint-post-colophon' ) }
+			initialOpen={ false }
+		>
+			<p>
+				{ __(
+					'Give each image a public name and a level or note. Incomplete entries stay out of the displayed credits.',
+					'trail-imprint-post-colophon'
+				) }
+			</p>
+			{ site === '' && (
+				<p>
+					{ __(
+						'Site identity is unavailable. Use manual credits until you can confirm links in the secure post editor.',
+						'trail-imprint-post-colophon'
+					) }
+				</p>
+			) }
+			{ available.length > 0 && (
+				<SelectControl
+					label={ __(
+						'Choose a post image',
+						'trail-imprint-post-colophon'
+					) }
+					value=""
+					options={ choices }
+					onChange={ ( id ) => {
+						if ( id ) {
+							add( [ { id: Number( id ) } ] );
+						}
+					} }
+					__next40pxDefaultSize
+				/>
+			) }
+			{ available.length > 0 && (
+				<Button variant="secondary" onClick={ () => add( available ) }>
+					{ __(
+						'Add remaining post images',
+						'trail-imprint-post-colophon'
+					) }
+				</Button>
+			) }
+			{ entries.map( ( item, index ) => {
+				const image = linkedImage( item, images, site );
+				const update = ( patch ) =>
+					onChange(
+						entries.map( ( entry, i ) =>
+							i === index ? { ...entry, ...patch } : entry
+						)
+					);
+				return (
+					<fieldset key={ index }>
+						<legend>
+							{ item.id
+								? /* translators: %d: WordPress attachment ID. */
+									sprintf(
+										__(
+											'Media #%d',
+											'trail-imprint-post-colophon'
+										),
+										item.id
+									)
+								: /* translators: %d: position in the image list. */
+									sprintf(
+										__(
+											'Manual image %d',
+											'trail-imprint-post-colophon'
+										),
+										index + 1
+									) }
+						</legend>
+						{ image && item.id === featured && (
+							<p>
+								{ __(
+									'Featured image',
+									'trail-imprint-post-colophon'
+								) }
+							</p>
+						) }
+						{ image?.alt && <p>{ image.alt }</p> }
+						{ image?.clientId && (
+							<Button
+								variant="link"
+								onClick={ () => selectBlock( image.clientId ) }
+							>
+								{ __(
+									'Select first use in post',
+									'trail-imprint-post-colophon'
+								) }
+							</Button>
+						) }
+						{ item.id > 0 && site !== null && ! image && (
+							<p>
+								{ __(
+									'This image link is missing or belongs to another site. The public credit remains visible. Relink it and check the image again.',
+									'trail-imprint-post-colophon'
+								) }
+							</p>
+						) }
+						{ item.id > 0 && ! image && available.length > 0 && (
+							<SelectControl
+								label={ __(
+									'Relink to a post image',
+									'trail-imprint-post-colophon'
+								) }
+								value=""
+								options={ choices }
+								onChange={ ( id ) => {
+									if ( id ) {
+										update( { id: Number( id ), site } );
+									}
+								} }
+								__next40pxDefaultSize
+							/>
+						) }
+						<TextControl
+							label={ __(
+								'Public image name',
+								'trail-imprint-post-colophon'
+							) }
+							value={ item.label }
+							onChange={ ( label ) => update( { label } ) }
+							__next40pxDefaultSize
+						/>
+						<SelectControl
+							label={ __(
+								'Image AI level',
+								'trail-imprint-post-colophon'
+							) }
+							value={ item.level }
+							options={ options }
+							onChange={ ( level ) => update( { level } ) }
+							__next40pxDefaultSize
+						/>
+						<TextareaControl
+							label={ __(
+								'How you made this image, tools and credits',
+								'trail-imprint-post-colophon'
+							) }
+							value={ item.note }
+							onChange={ ( note ) => update( { note } ) }
+						/>
+						<Button
+							variant="link"
+							isDestructive
+							onClick={ () =>
+								onChange(
+									entries.filter( ( _, i ) => i !== index )
+								)
+							}
+						>
+							{ __(
+								'Remove image disclosure',
+								'trail-imprint-post-colophon'
+							) }
+						</Button>
+					</fieldset>
+				);
+			} ) }
+			<Button variant="secondary" onClick={ () => add( [ { id: 0 } ] ) }>
+				{ __( 'Add image manually', 'trail-imprint-post-colophon' ) }
+			</Button>
+		</PanelBody>
+	);
+}

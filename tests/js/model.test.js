@@ -317,6 +317,7 @@ test( 'normalizeAttributes sanitizes every enum and flag before save', async () 
 		textLevel: '',
 		mediaLevel: '3',
 		mediaNote: '',
+		imageCredits: [],
 		disclosures: [],
 		reviewer: '',
 		reviewDate: '',
@@ -501,4 +502,81 @@ test( 'single disclosure dates keep their meaning in saved labels', async () => 
  assert.equal( disclosureDetails( { end: date } ), 'End date 2025-01-01' );
  const labels = normalizeLabels( { startDate: 'Inicio', endDate: 'Fin' } );
  assert.equal( disclosureDetails( { start: date, end: date }, labels ), 'Inicio 2025-01-01 · Fin 2025-01-01' );
+} );
+
+test( 'image discovery deduplicates featured and nested images and skips video', async () => {
+	const { findPostImages } = await loadModel();
+	const blocks = [
+		{
+			name: 'core/gallery',
+			innerBlocks: [
+				{ name: 'core/image', attributes: { id: 2, alt: 'Trail sketch' } },
+				{ name: 'core/image', attributes: { id: 2, alt: 'Crop' } },
+				{ name: 'core/image', attributes: { id: 3, alt: 'Map' } },
+			],
+		},
+		{ name: 'core/cover', attributes: { id: 4, backgroundType: 'video' } },
+		{ name: 'core/cover', attributes: { id: 5 } },
+		{
+			name: 'core/media-text',
+			attributes: { mediaType: 'image', mediaId: 6 },
+		},
+	];
+	assert.deepEqual( findPostImages( blocks, 2 ), [
+		{ id: 2, alt: 'Trail sketch' },
+		{ id: 3, alt: 'Map' },
+		{ id: 5, alt: '' },
+		{ id: 6, alt: '' },
+	] );
+} );
+
+test( 'image disclosures preserve zero and notes without assigning a post level', async () => {
+	const { normalizeAttributes, getVisibleRows } = await loadModel();
+	const imageCredits = [
+		null,
+		{ label: ' ', level: '4' },
+		{ label: 'Incomplete', level: '9' },
+	];
+	assert.equal( getVisibleRows( { imageCredits } ).any, false );
+	imageCredits.push(
+		{ label: 'Photo', level: '0' },
+		{ label: 'Map', note: 'Sketch' }
+	);
+	const safe = normalizeAttributes( { imageCredits } );
+	assert.equal( safe.imageCredits.length, 2 );
+	assert.equal( safe.imageCredits[ 0 ].level, '0' );
+	assert.equal( safe.imageCredits[ 1 ].level, '' );
+	assert.equal( safe.mediaLevel, '' );
+	assert.equal( getVisibleRows( safe ).media, true );
+} );
+
+test( 'copied image credits keep public wording but need an explicit local link', async () => {
+	const { imageEntries, linkedImage, publishedImages } = await loadModel();
+	const site = 'a'.repeat( 64 );
+	const images = [ { id: 12, alt: 'New photo' } ];
+	const [ credit ] = imageEntries( [
+		{ id: 12, site, label: 'Cover', note: 'My sketch' },
+	] );
+	assert.equal( linkedImage( credit, images, site ), images[ 0 ] );
+	assert.equal( linkedImage( credit, images, 'b'.repeat( 64 ) ), undefined );
+	assert.equal( linkedImage( credit, images, '' ), undefined );
+	assert.equal( linkedImage( credit, [], site ), undefined );
+	assert.equal( linkedImage( { ...credit, site: '' }, images, '' ), undefined );
+	assert.equal( publishedImages( [ credit ] )[ 0 ].note, 'My sketch' );
+	assert.equal( imageEntries( [ { site: 'private address' } ] )[ 0 ].site, '' );
+} );
+
+test( 'an unlabeled nested image can be located without saving its editor ID', async () => {
+	const { findPostImages, imageEntries } = await loadModel();
+	const [ image ] = findPostImages( [
+		{
+			name: 'core/gallery',
+			innerBlocks: [
+				{ name: 'core/image', clientId: 'first', attributes: { id: 17 } },
+				{ name: 'core/image', clientId: 'second', attributes: { id: 17 } },
+			],
+		},
+	], 17 );
+	assert.equal( image.clientId, 'first' );
+	assert.equal( Object.hasOwn( imageEntries( [ image ] )[ 0 ], 'clientId' ), false );
 } );
