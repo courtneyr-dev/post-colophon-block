@@ -169,16 +169,16 @@ export function ImagePanel( { value, onChange, options } ) {
 					<fieldset key={ index }>
 						<legend>
 							{ item.id
-								? /* translators: %d: WordPress attachment ID. */
-									sprintf(
+								? sprintf(
+										/* translators: %d: WordPress attachment ID. */
 										__(
 											'Media #%d',
 											'trail-imprint-post-colophon'
 										),
 										item.id
 									)
-								: /* translators: %d: position in the image list. */
-									sprintf(
+								: sprintf(
+										/* translators: %d: position in the image list. */
 										__(
 											'Manual image %d',
 											'trail-imprint-post-colophon'
