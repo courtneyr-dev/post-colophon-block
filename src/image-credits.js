@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import {
+	duplicateImages,
 	findPostImages,
 	formatLevelText,
 	imageEntries,
@@ -62,6 +63,7 @@ function useSiteKey() {
 
 export function ImagePanel( { value, onChange, options } ) {
 	const entries = imageEntries( value );
+	const duplicates = duplicateImages( entries );
 	const site = useSiteKey();
 	const { selectBlock } = useDispatch( blockEditorStore );
 	const { blocks, featured } = useSelect( ( select ) => {
@@ -186,6 +188,14 @@ export function ImagePanel( { value, onChange, options } ) {
 										index + 1
 									) }
 						</legend>
+						{ duplicates.has( item ) && (
+							<p role="status">
+								{ __(
+									'This image already has a credit. Readers see the first complete entry. Combine the wording or remove a duplicate.',
+									'trail-imprint-post-colophon'
+								) }
+							</p>
+						) }
 						{ image && item.id === featured && (
 							<p>
 								{ __(
@@ -209,7 +219,7 @@ export function ImagePanel( { value, onChange, options } ) {
 						{ item.id > 0 && site !== null && ! image && (
 							<p>
 								{ __(
-									'This image link is missing or belongs to another site. The public credit remains visible. Relink it and check the image again.',
+									'This image link is missing or belongs to another site. Relink it and check the image again.',
 									'trail-imprint-post-colophon'
 								) }
 							</p>

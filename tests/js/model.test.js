@@ -580,3 +580,24 @@ test( 'an unlabeled nested image can be located without saving its editor ID', a
 	assert.equal( image.clientId, 'first' );
 	assert.equal( Object.hasOwn( imageEntries( [ image ] )[ 0 ], 'clientId' ), false );
 } );
+
+test( 'imported credits publish only the first complete entry per site and attachment', async () => {
+	const { publishedImages, imageEntries } = await loadModel();
+	const cover = { id: 12, site: 'a'.repeat( 64 ), label: 'Cover', level: '0' };
+	const entries = [
+		{ ...cover, label: ' ' },
+		cover,
+		{ ...cover, level: '4' },
+		{ ...cover, site: 'b'.repeat( 64 ), label: 'Another site' },
+		{ ...cover, id: 0, label: 'Manual one' },
+		{ ...cover, id: 0, label: 'Manual two' },
+	];
+	assert.equal( imageEntries( entries ).length, entries.length );
+	const visible = publishedImages( entries );
+	assert.deepEqual(
+		visible.map( ( item ) => item.label ),
+		[ 'Cover', 'Another site', 'Manual one', 'Manual two' ]
+	);
+	assert.equal( visible[ 0 ].level, '0' );
+	assert.equal( publishedImages( entries.slice( 2 ) )[ 0 ].level, '4' );
+} );

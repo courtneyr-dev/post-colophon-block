@@ -608,10 +608,31 @@ export function imageEntries( value ) {
 		} ) );
 }
 
+export function duplicateImages( entries ) {
+	const seen = new Set();
+	const duplicates = new Set();
+	for ( const entry of entries ) {
+		if ( ! entry.id || ! entry.site || ! hasImageCredit( entry ) ) {
+			continue;
+		}
+		const key = entry.site + ':' + entry.id;
+		if ( seen.has( key ) ) {
+			duplicates.add( entry );
+		}
+		seen.add( key );
+	}
+	return duplicates;
+}
+
+function hasImageCredit( entry ) {
+	return entry.label.trim() && ( entry.level !== '' || entry.note.trim() );
+}
+
 export function publishedImages( value ) {
-	return imageEntries( value ).filter(
-		( item ) =>
-			item.label.trim() && ( item.level !== '' || item.note.trim() )
+	const entries = imageEntries( value );
+	const duplicates = duplicateImages( entries );
+	return entries.filter(
+		( item ) => hasImageCredit( item ) && ! duplicates.has( item )
 	);
 }
 
