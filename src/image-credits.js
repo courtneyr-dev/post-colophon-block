@@ -61,6 +61,60 @@ function useSiteKey() {
 	return site;
 }
 
+function imageTitle( item, index ) {
+	return item.id
+		? sprintf(
+				/* translators: %d: WordPress attachment ID. */
+				__( 'Media #%d', 'trail-imprint-post-colophon' ),
+				item.id
+			)
+		: sprintf(
+				/* translators: %d: position in the image list. */
+				__( 'Manual image %d', 'trail-imprint-post-colophon' ),
+				index + 1
+			);
+}
+
+export function ImageFields( { value, onChange, labels } ) {
+	const entries = imageEntries( value );
+	return entries.map( ( item, index ) => {
+		const update = ( patch ) =>
+			onChange(
+				entries.map( ( entry, i ) =>
+					i === index ? { ...entry, ...patch } : entry
+				)
+			);
+		return (
+			<fieldset className="pcb-image-fields" key={ index }>
+				<legend>{ imageTitle( item, index ) }</legend>
+				<TextControl
+					label={ __(
+						'Public image name',
+						'trail-imprint-post-colophon'
+					) }
+					value={ item.label }
+					onChange={ ( label ) => update( { label } ) }
+					__next40pxDefaultSize
+				/>
+
+				{ item.level !== '' && (
+					<p className="pcb-level">
+						{ formatLevelText( item.level, labels, true ) }
+					</p>
+				) }
+				<TextareaControl
+					label={ __(
+						'How you made this image, tools and credits',
+						'trail-imprint-post-colophon'
+					) }
+					value={ item.note }
+					onChange={ ( note ) => update( { note } ) }
+				/>
+			</fieldset>
+		);
+	} );
+}
+
 export function ImagePanel( { value, onChange, options } ) {
 	const entries = imageEntries( value );
 	const duplicates = duplicateImages( entries );
@@ -123,7 +177,7 @@ export function ImagePanel( { value, onChange, options } ) {
 		>
 			<p>
 				{ __(
-					'Give each image a public name and a level or note. Incomplete entries stay out of the displayed credits.',
+					'Write image names and notes in the block. Set each AI level here. Readers see entries with a name and either a level or a note.',
 					'trail-imprint-post-colophon'
 				) }
 			</p>
@@ -169,25 +223,7 @@ export function ImagePanel( { value, onChange, options } ) {
 					);
 				return (
 					<fieldset key={ index }>
-						<legend>
-							{ item.id
-								? sprintf(
-										/* translators: %d: WordPress attachment ID. */
-										__(
-											'Media #%d',
-											'trail-imprint-post-colophon'
-										),
-										item.id
-									)
-								: sprintf(
-										/* translators: %d: position in the image list. */
-										__(
-											'Manual image %d',
-											'trail-imprint-post-colophon'
-										),
-										index + 1
-									) }
-						</legend>
+						<legend>{ imageTitle( item, index ) }</legend>
 						{ duplicates.has( item ) && (
 							<p role="status">
 								{ __(
@@ -240,15 +276,6 @@ export function ImagePanel( { value, onChange, options } ) {
 								__next40pxDefaultSize
 							/>
 						) }
-						<TextControl
-							label={ __(
-								'Public image name',
-								'trail-imprint-post-colophon'
-							) }
-							value={ item.label }
-							onChange={ ( label ) => update( { label } ) }
-							__next40pxDefaultSize
-						/>
 						<SelectControl
 							label={ __(
 								'Image AI level',
@@ -258,14 +285,6 @@ export function ImagePanel( { value, onChange, options } ) {
 							options={ options }
 							onChange={ ( level ) => update( { level } ) }
 							__next40pxDefaultSize
-						/>
-						<TextareaControl
-							label={ __(
-								'How you made this image, tools and credits',
-								'trail-imprint-post-colophon'
-							) }
-							value={ item.note }
-							onChange={ ( note ) => update( { note } ) }
 						/>
 						<Button
 							variant="link"

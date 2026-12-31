@@ -1,4 +1,4 @@
-import { ImageList, ImagePanel } from './image-credits';
+import { ImageFields, ImageList, ImagePanel } from './image-credits';
 import Library from './library';
 import {
 	InspectorControls,
@@ -127,9 +127,15 @@ function getLevelOptions( labels ) {
  * @param {Object}                 props.attributes    Block attributes.
  * @param {function(Object): void} props.setAttributes Attribute setter.
  * @param {string}                 props.clientId      Block client ID.
+ * @param {boolean}                props.isSelected    Whether the block is selected.
  * @return {Object} Block editor UI.
  */
-export default function Edit( { attributes, setAttributes, clientId } ) {
+export default function Edit( {
+	attributes,
+	setAttributes,
+	clientId,
+	isSelected,
+} ) {
 	const {
 		instanceId = '',
 		hasInitialized = false,
@@ -527,7 +533,11 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								</span>
 							) : (
 								! credits.length &&
-								! mediaNote && (
+								! mediaNote &&
+								! (
+									isSelected &&
+									attributes.imageCredits?.length > 0
+								) && (
 									<span className="pcb-editor-muted">
 										{ notShownText }
 									</span>
@@ -550,10 +560,20 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 									setAttributes( { mediaNote: next } )
 								}
 							/>
-							<ImageList
-								entries={ credits }
-								labels={ savedLabels }
-							/>
+							{ isSelected ? (
+								<ImageFields
+									value={ attributes.imageCredits }
+									labels={ savedLabels }
+									onChange={ ( imageCredits ) =>
+										setAttributes( { imageCredits } )
+									}
+								/>
+							) : (
+								<ImageList
+									entries={ credits }
+									labels={ savedLabels }
+								/>
+							) }
 						</dd>
 					</div>
 					<div className="pcb-row pcb-row--sources">

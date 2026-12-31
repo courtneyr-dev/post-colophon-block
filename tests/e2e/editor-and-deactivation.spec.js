@@ -444,6 +444,7 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 	test( 'shared photo and separate illustration survive reload and deactivation', async ( {
 		page,
 	} ) => {
+		test.setTimeout( 120 * 1000 );
 		await loginAs( page );
 		const frame = await openNewPost( page, 'Mixed tutorial credits' );
 		const ids = await page.evaluate( async () => {
@@ -483,7 +484,11 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			await data
 				.dispatch( 'core/block-editor' )
 				.insertBlocks( [
-					blocks.createBlock( 'core/gallery', {}, children ),
+					blocks.createBlock(
+						'core/gallery',
+						{ linkTo: 'none', sizeSlug: 'full' },
+						children
+					),
 					blocks.createBlock( 'core/cover', {
 						backgroundType: 'video',
 						id: 999999,
@@ -492,26 +497,52 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 				] );
 			return [ photo.id, art.id ];
 		} );
+		// Wait for core/gallery's async attachment hydration to settle so its
+		// non-persistent sizeSlug update does not race with post saving.
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const gallery = window.wp.data
+						.select( 'core/block-editor' )
+						.getBlocks()
+						.find( ( b ) => b.name === 'core/gallery' );
+					return Boolean(
+						gallery?.innerBlocks?.length === 2 &&
+							gallery.innerBlocks.every(
+								( img ) => img.attributes?.sizeSlug === 'full'
+							)
+					);
+				} )
+			)
+			.toBe( true );
 		await insertColophonBlock( page );
 		await openBlockSidebar( page );
 		await openPanel( page, 'Image disclosures' );
 		await page
 			.getByRole( 'button', { name: 'Add remaining post images' } )
 			.click();
-		await expect( page.getByLabel( 'Public image name' ) ).toHaveCount( 2 );
-		const group = ( id ) =>
-			page.getByRole( 'group', { name: 'Media #' + id, exact: true } );
+		await expect( frame.getByLabel( 'Public image name' ) ).toHaveCount( 2 );
+		const group = ( id, scope = frame ) =>
+			scope.getByRole( 'group', { name: 'Media #' + id, exact: true } );
 		await group( ids[ 0 ] )
 			.getByLabel( 'Public image name' )
 			.fill( 'Trail photo' );
-		await group( ids[ 0 ] ).getByLabel( 'Image AI level' ).selectOption( '0' );
+		await group( ids[ 0 ], page )
+			.getByLabel( 'Image AI level' )
+			.selectOption( '0' );
 		await group( ids[ 1 ] )
 			.getByLabel( 'Public image name' )
 			.fill( 'Illustration' );
 		await group( ids[ 1 ] )
 			.getByLabel( 'How you made this image, tools and credits' )
 			.fill( 'From my sketch' );
+		const inlineAxe = await new AxeBuilder( { page } )
+			.include( [ 'iframe[name="editor-canvas"]', BLOCK ] )
+			.withTags( AXE_TAGS )
+			.analyze();
+		expect( inlineAxe.violations ).toEqual( [] );
 		const url = await publishCurrentPost( page );
+		const editUrl = page.url();
 		await page.reload();
 		await waitForEditorReady( page );
 		await expect(
@@ -541,6 +572,42 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		} finally {
 			await setPluginActive( page, true );
 		}
+		// Replacing the photo must flag the saved credit without deleting it.
+		await page.goto( editUrl );
+		await waitForEditorReady( page );
+		await page.evaluate( async ( photoId ) => {
+			const { dispatch, select } = window.wp.data;
+			await dispatch( 'core/editor' ).editPost( { featured_media: 0 } );
+			const gallery = select( 'core/block-editor' )
+				.getBlocks()
+				.find( ( b ) => b.name === 'core/gallery' );
+			const photoBlock = gallery?.innerBlocks.find(
+				( b ) => b.attributes?.id === photoId
+			);
+			if ( photoBlock ) {
+				await dispatch( 'core/block-editor' ).removeBlock(
+					photoBlock.clientId
+				);
+			}
+			const colophon = select( 'core/block-editor' )
+				.getBlocks()
+				.find( ( b ) => b.name === 'post-colophon-block/colophon' );
+			if ( colophon ) {
+				await dispatch( 'core/block-editor' ).selectBlock(
+					colophon.clientId
+				);
+			}
+		}, ids[ 0 ] );
+		await openBlockSidebar( page );
+		await openPanel( page, 'Image disclosures' );
+		await expect(
+			group( ids[ 0 ], page ).getByText(
+				'This image link is missing or belongs to another site.'
+			)
+		).toBeVisible();
+		await expect(
+			group( ids[ 0 ] ).getByLabel( 'Public image name' )
+		).toHaveValue( 'Trail photo' );
 	} );
 
 	test( 'collapsible colophon keeps its heading, saves details/summary, and Start open adds open', async ( {
