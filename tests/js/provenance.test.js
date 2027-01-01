@@ -1316,6 +1316,13 @@ test( 'shared image checks follow changes without publishing private source data
 		2
 	);
 	const before = key( [ photo, crop ] );
+	const withFocus = ( focalPoint ) =>
+		key( [
+			photo,
+			{ ...crop, attributes: { ...crop.attributes, focalPoint } },
+		] );
+	assert.equal( before, withFocus( { y: 0.5, x: 0.2 } ) );
+	assert.notEqual( before, withFocus( { y: 0.5, x: 0 } ) );
 	assert.equal(
 		before,
 		key( [

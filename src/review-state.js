@@ -336,13 +336,14 @@ export function imageReviewInputs( blocks, creditedIds ) {
 					id > 0
 				) {
 					const values = byId.get( id ) || new Set();
+					const focus = attrs.focalPoint;
 					values.add(
 						JSON.stringify(
 							[
 								media ? attrs.mediaUrl : attrs.url,
 								media ? attrs.mediaAlt : attrs.alt,
 								attrs.caption,
-								attrs.focalPoint,
+								focus && { x: focus.x, y: focus.y },
 								attrs.aspectRatio,
 								attrs.scale,
 							].map( ( value ) => value || '' )
