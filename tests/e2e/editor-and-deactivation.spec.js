@@ -842,10 +842,38 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		const name = frame.getByLabel( 'Public image name' );
 		const note = frame.getByLabel( 'How you made this image, tools and credits' );
 		await name.fill( 'Map <draft>' );
-		await note.fill( 'Exposure < 2s, ISO > 400 & Jo <jo@example.com>' );
+
 		await frame.getByRole( 'button', { name: 'Add a contribution' } ).click();
 		await frame.getByLabel( 'Credit label', { exact: true } ).fill( 'Code <sample>' );
 		const statement = frame.getByLabel( 'Public statement' );
+		await page.evaluate( () => {
+			const { select, dispatch } = window.wp.data;
+			const credit = select( 'core/block-editor' )
+				.getBlocks()
+				.find( ( b ) => b.name === 'post-colophon-block/colophon' );
+			const { imageCredits, contributions } = credit.attributes;
+			dispatch( 'core/block-editor' ).updateBlockAttributes(
+				credit.clientId,
+				{
+					imageCredits: [
+						{ ...imageCredits[ 0 ], privateNote: 'image-canary' },
+					],
+					contributions: [
+						{
+							...contributions[ 0 ],
+							level: 0,
+							privateNote: 'credit-canary',
+						},
+					],
+				}
+			);
+		} );
+		const imported = await page.evaluate( () =>
+			window.wp.data.select( 'core/editor' ).getEditedPostContent()
+		);
+		expect( imported ).toContain( 'image-canary' );
+		expect( imported ).toContain( 'credit-canary' );
+		await note.fill( 'Exposure < 2s, ISO > 400 & Jo <jo@example.com>' );
 		await statement.fill( 'Used <angle> & checked' );
 
 		const url = await publishCurrentPost( page );
@@ -856,6 +884,20 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			.waitFor( { state: 'visible', timeout: 20000 } );
 		await assertNoBlockRecoveryWarning( frame );
 
+		const saved = await page.evaluate( async () => {
+			const id = window.wp.data.select( 'core/editor' ).getCurrentPostId();
+			const post = await window.wp.apiFetch( {
+				path: `/wp/v2/posts/${ id }?context=edit&_fields=content`,
+				cache: 'no-store',
+			} );
+			const raw = post.content.raw;
+			const credit = window.wp.blocks.parse( raw ).find(
+				( b ) => b.name === 'post-colophon-block/colophon'
+			);
+			return { raw, level: credit.attributes.contributions[ 0 ].level };
+		} );
+		expect( saved.raw ).not.toMatch( /image-canary|credit-canary|privateNote/ );
+		expect( saved.level ).toBe( '0' );
 		await statement.click();
 		await expect( name ).toHaveValue( 'Map <draft>' );
 		await expect( note ).toHaveValue( 'Exposure < 2s, ISO > 400 & Jo <jo@example.com>' );
