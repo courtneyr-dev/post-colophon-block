@@ -962,7 +962,11 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		expect( results.violations ).toEqual( [] );
 
 		await openPanel( page, 'Display' );
-		await page.getByLabel( 'Let readers collapse this' ).check();
+		const toggle = page.getByLabel( 'Let readers collapse this' );
+		await expect( toggle ).not.toBeChecked();
+		await toggle.press( 'Space' );
+		await expect( toggle ).toBeChecked();
+		await expect( block ).toHaveClass( /pcb--collapsible/ );
 		const collapsedResults = await new AxeBuilder( { page } )
 			.include( [ 'iframe[name="editor-canvas"]', BLOCK ] )
 			.withTags( AXE_TAGS )
