@@ -1237,3 +1237,18 @@ test( 'field recording and composition keep separate roles after a credit edit',
 		session.select( [], saved, [ 0 ] )
 	);
 } );
+
+test( 'rewriting contributions preserves numeric AI levels including zero', async () => {
+	const { storeCredits, readCredits } = await import( '../../src/model.js' );
+	const { publishedContributions } = await loadContributions();
+	const entries = [ 0, 1, 2, 3, 4, 5, 6, 7, undefined ].map( ( level ) => ( {
+		label: 'Narration',
+		level,
+	} ) );
+	assert.deepEqual(
+		publishedContributions( readCredits( storeCredits( entries ) ) ).map(
+			( item ) => item.level
+		),
+		[ '0', '1', '2', '3', '4', '5', '6' ]
+	);
+} );

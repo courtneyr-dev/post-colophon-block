@@ -726,6 +726,9 @@ export function storeCredits( entries ) {
 			.filter( ( item ) => item && typeof item === 'object' )
 			.map( ( item ) => {
 				const credit = textFields( item, creditFields );
+				if ( typeof item.level === 'number' ) {
+					credit.level = normalizeLevel( item.level );
+				}
 				if (
 					Number.isSafeInteger( item.attachmentId ) &&
 					item.attachmentId > 0
