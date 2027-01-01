@@ -8,6 +8,22 @@ A WordPress Block Directory plugin that adds one block, `post-colophon-block/col
 
 If you activate both plugins, Post Colophon Block registers the block. Deactivate Post Colophon Block to use Trail Imprint. Existing posts keep the same block name and saved HTML.
 
+## Credit one part of a post
+
+Select the Post Colophon block to edit image names and notes. In **Image disclosures**, choose a post image and set its optional **Image AI level**. Give it a public name and either a note or a level. For example, “Trail map — Jo drew the route. I used AI to extend the background.” A featured photo repeated in a gallery shares one attachment credit.
+
+For audio, video or a passage, choose **Add a contribution**. Write the label and statement in the block. Open the panel named after the label to link the target and add details. For example, link “Spanish narration” to an audio block, set Start to `02:14` and End to `02:48`, and credit the speaker. Leave both times empty to cover the whole recording.
+
+### Check a linked contribution
+
+After checking a single local target, enter the reviewer and date and choose **Confirm human review**. Change the linked passage and reopen the credit panel to see the reminder. A missing target leaves the saved wording in place. Check ambiguous links, external sources and files replaced at the same URL manually. After copying a post to another site, relink the attachment and confirm the review again.
+
+### Share selected records
+
+In **Download public credits**, select the records and choose **Download JSON** or **Download CSV**. A change to the public credit list clears the selection. The files include public review details and omit editor links such as attachment IDs and comparison hashes. JSON preserves literal text. CSV prefixes potential spreadsheet formulas with an apostrophe.
+
+Keep confidential information out of every field. WordPress saves block attributes in HTML comments within the post, so even a credit omitted from the rendered page can remain in the post, revisions or backups.
+
 ## Disclosure library
 
 Save disclosures about employment, sponsorships, affiliate links or advisory roles in your WordPress account. In the Post Colophon block settings, open Disclosure library. Choose a disclosure type or enter your own. The library suggests custom types from your saved entries. Give each entry a public label under Relationship or topic and write the disclosure text. You can add an organization, role, current or former status and dates. To describe two board positions, save two entries under Board service and leadership. Only select the positions that apply to the article. Choose Add to library. Wait for “Saved to your account” before leaving the editor. If the save is unconfirmed, choose Retry account save. Check the entries that apply to this article. Only selected copies appear in the block.
