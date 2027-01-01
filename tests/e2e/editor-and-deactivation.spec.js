@@ -277,6 +277,103 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		'Admin post authoring and plugin deactivation mutate shared DB state; run each browser with its own Playground.'
 	);
 
+	if ( process.env.ISOLATED_PLAYGROUND_BROWSER ) {
+		test( 'copied image credits require relinking on a second site with a colliding ID', async ( { page, browser }, testInfo ) => {
+			test.setTimeout( 120000 );
+			const destination = await browser.newPage( {
+				baseURL: 'http://127.0.0.1:' + testInfo.config.metadata.copyPort,
+			} );
+			const prepare = async ( editor, color ) => {
+				await loginAs( editor );
+				const frame = await openNewPost( editor, color + ' cover' );
+				const id = await editor.evaluate( async ( fill ) => {
+					const { apiFetch, blocks, data } = window.wp;
+					const canvas = document.createElement( 'canvas' );
+					canvas.width = canvas.height = 32;
+					const ctx = canvas.getContext( '2d' );
+					ctx.fillStyle = fill;
+					ctx.fillRect( 0, 0, 32, 32 );
+					const form = new FormData();
+					form.append( 'file', await new Promise( ( resolve ) => canvas.toBlob( resolve ) ), fill + '.png' );
+					const media = await apiFetch( { path: '/wp/v2/media', method: 'POST', body: form } );
+					data.dispatch( 'core/block-editor' ).insertBlock( blocks.createBlock( 'core/image', {
+						id: media.id, url: media.source_url, alt: fill,
+					} ) );
+					return media.id;
+				}, color );
+				await expect( frame.locator( '[data-type="core/image"] img' ).first() ).toBeVisible();
+				return { frame, id };
+			};
+			const confirm = { name: 'I checked all uses of this image' };
+			try {
+				const source = await prepare( page, 'navy' );
+				const target = await prepare( destination, 'orange' );
+				expect( target.id ).toBe( source.id );
+				expect( new URL( destination.url() ).origin ).not.toBe( new URL( page.url() ).origin );
+				await insertColophonBlock( page );
+				await openBlockSidebar( page );
+				await openPanel( page, 'Image disclosures' );
+				await page.getByLabel( 'Choose a post image' ).selectOption( String( source.id ) );
+				await source.frame.getByLabel( 'Public image name' ).fill( 'Original cover' );
+				await page.getByLabel( 'Image AI level' ).selectOption( '0' );
+				await page.getByRole( 'button', confirm ).click();
+				await expect( page.getByText( 'Image details match your last check.' ) ).toBeVisible();
+				await publishCurrentPost( page );
+				const readCredit = ( editor ) => editor.evaluate( async () => {
+					const { apiFetch, data, blocks } = window.wp;
+					const id = data.select( 'core/editor' ).getCurrentPostId();
+					const post = await apiFetch( { path: '/wp/v2/posts/' + id + '?context=edit' } );
+					const block = blocks.parse( post.content.raw ).find( ( b ) => b.name === 'post-colophon-block/colophon' );
+					return { raw: post.content.raw, credit: block.attributes.imageCredits[ 0 ] };
+				} );
+				const { raw, credit } = await readCredit( page );
+				expect( credit.id ).toBe( source.id );
+				expect( credit.site ).toMatch( /^[a-f0-9]{64}$/ );
+				expect( credit.imageDigest ).toMatch( /^[a-f0-9]{64}$/ );
+				await destination.evaluate( ( content ) => {
+					const { data, blocks } = window.wp;
+					const credit = blocks.parse( content ).find( ( block ) => block.name === 'post-colophon-block/colophon' );
+					data.dispatch( 'core/block-editor' ).insertBlock( credit );
+				}, raw );
+				const name = target.frame.getByLabel( 'Public image name' );
+				await expect( name ).toHaveValue( 'Original cover' );
+				const draftId = await destination.evaluate( async () => {
+					const { dispatch, select } = window.wp.data;
+					await dispatch( 'core/editor' ).savePost();
+					return select( 'core/editor' ).getCurrentPostId();
+				} );
+				await destination.goto( '/wp-admin/post.php?post=' + draftId + '&action=edit' );
+				await waitForEditorReady( destination );
+				const preview = target.frame.locator( BLOCK + ' .pcb-image-credits li' );
+				await expect( preview ).toContainText( 'Original cover' );
+				await assertNoBlockRecoveryWarning( target.frame );
+				await preview.click();
+				await expect( name ).toHaveValue( 'Original cover' );
+				await openBlockSidebar( destination );
+				await openPanel( destination, 'Image disclosures' );
+				await expect( destination.getByText( /belongs to another site/ ) ).toBeVisible();
+				await expect( destination.getByRole( 'button', confirm ) ).toHaveCount( 0 );
+				await expect( destination.getByLabel( 'Image AI level' ) ).toHaveValue( '0' );
+				await destination.getByLabel( 'Relink to a post image' ).selectOption( String( target.id ) );
+				await expect( destination.getByText( 'Check the image before recording a comparison.' ) ).toBeVisible();
+				await destination.getByRole( 'button', confirm ).click();
+				await expect( destination.getByText( 'Image details match your last check.' ) ).toBeVisible();
+				const url = await publishCurrentPost( destination );
+				const local = await readCredit( destination );
+				expect( local.credit.site ).toMatch( /^[a-f0-9]{64}$/ );
+				expect( local.credit.site ).not.toBe( credit.site );
+				expect( local.credit.imageDigest ).toMatch( /^[a-f0-9]{64}$/ );
+				expect( local.credit.imageDigest ).not.toBe( credit.imageDigest );
+				await destination.goto( url );
+				const row = destination.locator( BLOCK + ' .pcb-image-credits li' );
+				await expect( row ).toContainText( 'Original cover' );
+				await expect( row ).toHaveAttribute( 'data-ail-image', '0' );
+			} finally {
+				await destination.close();
+			}
+		} );
+	}
+
 	test( 'saves text and media levels, notes, and license, then survives deactivation', async ( {
 		page,
 	} ) => {
