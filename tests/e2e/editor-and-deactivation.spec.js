@@ -708,6 +708,31 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		).toHaveAttribute( 'open', '' );
 	} );
 
+	test( 'a timed contribution survives reload without changing the post level', async ( { page } ) => {
+		await loginAs( page );
+		const frame = await openNewPost( page, 'Spanish voice credit' );
+		await insertColophonBlock( page );
+		await frame.getByRole( 'button', { name: 'Add a contribution' } ).click();
+		await frame.getByLabel( 'Credit label', { exact: true } ).fill( 'Narration' );
+		await frame.getByLabel( 'Public statement' ).fill( 'Translated by Lee' );
+		await openBlockSidebar( page );
+		await openPanel( page, 'Narration' );
+		await page.getByLabel( 'Start (mm:ss or hh:mm:ss)' ).fill( '02:14' );
+		await expect( frame.getByText( /Enter both times/ ) ).toBeVisible();
+		await page.getByLabel( 'End (mm:ss or hh:mm:ss)' ).fill( '02:48' );
+		await page.getByLabel( 'AI involvement for this credit' ).selectOption( '0' );
+		const url = await publishCurrentPost( page );
+		await page.reload();
+		await waitForEditorReady( page );
+		await expect( frame.getByLabel( 'Public statement' ) ).toHaveValue( 'Translated by Lee' );
+		await assertNoBlockRecoveryWarning( frame );
+		await page.goto( url );
+		const credit = page.locator( '.pcb-row--contribution' );
+		await expect( credit ).toContainText( '02:14–02:48' );
+		await expect( credit ).toContainText( '(AIL) 0' );
+		await expect( page.locator( '[data-ail-text], [data-ail-media]' ) ).toHaveCount( 0 );
+	} );
+
 	test( 'human review survives publishing and reload without AI levels', async ( {
 		page,
 	} ) => {
