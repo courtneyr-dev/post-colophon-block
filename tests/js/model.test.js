@@ -601,3 +601,19 @@ test( 'imported credits publish only the first complete entry per site and attac
 	assert.equal( visible[ 0 ].level, '0' );
 	assert.equal( publishedImages( entries.slice( 2 ) )[ 0 ].level, '4' );
 } );
+
+test( 'credit storage preserves literal entities and nested review text', async () => {
+	const { storeCredits, readCredits } = await loadModel();
+	const rows = [
+		{
+			label: 'Map <draft>',
+			note: 'A & B &lt;',
+			review: { method: 'Exposure < 2s, ISO > 400' },
+		},
+	];
+	assert.deepEqual( readCredits( rows ), rows );
+	const stored = storeCredits( rows );
+	assert.doesNotMatch( JSON.stringify( stored ), /[<>]/ );
+	assert.deepEqual( readCredits( stored ), rows );
+	assert.deepEqual( storeCredits( readCredits( stored ) ), stored );
+} );

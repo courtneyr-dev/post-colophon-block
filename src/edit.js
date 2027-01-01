@@ -25,6 +25,8 @@ import {
 } from './i18n';
 import {
 	publishedImages,
+	readCredits,
+	storeCredits,
 	VALID_HEADING_LEVELS,
 	VALID_LEVELS,
 	VALID_LICENSES,
@@ -155,7 +157,9 @@ export default function Edit( {
 		labels,
 	} = attributes;
 
-	const credits = publishedImages( attributes.imageCredits );
+	const imageCredits = readCredits( attributes.imageCredits );
+	const contributions = readCredits( attributes.contributions );
+	const credits = publishedImages( imageCredits );
 	const disclosures = normalizeDisclosures( attributes.disclosures );
 	const safeTextLevel = normalizeLevel( textLevel );
 	const safeMediaLevel = normalizeLevel( mediaLevel );
@@ -265,8 +269,8 @@ export default function Edit( {
 		<>
 			<InspectorControls>
 				<ExportPanel
-					images={ attributes.imageCredits }
-					items={ attributes.contributions }
+					images={ imageCredits }
+					items={ contributions }
 					labels={ savedLabels }
 				/>
 				<PanelBody
@@ -339,10 +343,10 @@ export default function Edit( {
 					/>
 				</PanelBody>
 				<ImagePanel
-					value={ attributes.imageCredits }
+					value={ imageCredits }
 					options={ levelOptions }
-					onChange={ ( imageCredits ) =>
-						setAttributes( { imageCredits } )
+					onChange={ ( next ) =>
+						setAttributes( { imageCredits: storeCredits( next ) } )
 					}
 				/>
 
@@ -541,8 +545,7 @@ export default function Edit( {
 								! credits.length &&
 								! mediaNote &&
 								! (
-									isSelected &&
-									attributes.imageCredits?.length > 0
+									isSelected && imageCredits?.length > 0
 								) && (
 									<span className="pcb-editor-muted">
 										{ notShownText }
@@ -568,10 +571,12 @@ export default function Edit( {
 							/>
 							{ isSelected ? (
 								<ImageFields
-									value={ attributes.imageCredits }
+									value={ imageCredits }
 									labels={ savedLabels }
-									onChange={ ( imageCredits ) =>
-										setAttributes( { imageCredits } )
+									onChange={ ( next ) =>
+										setAttributes( {
+											imageCredits: storeCredits( next ),
+										} )
 									}
 								/>
 							) : (
@@ -665,11 +670,11 @@ export default function Edit( {
 					) ) }
 				</dl>
 				<Contributions
-					value={ attributes.contributions }
+					value={ contributions }
 					levels={ levelOptions }
 					licenses={ licenseLabels }
-					onChange={ ( contributions ) =>
-						setAttributes( { contributions } )
+					onChange={ ( next ) =>
+						setAttributes( { contributions: storeCredits( next ) } )
 					}
 				/>
 				<RichText
