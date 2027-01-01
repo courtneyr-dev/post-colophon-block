@@ -702,3 +702,33 @@ export function contributionTargets( blocks ) {
 			: t.anchor || t.attachmentId
 	);
 }
+
+export function reusableWording( item ) {
+	const [ entry ] = contributionEntries( [ item ] );
+	if ( ! entry || ! entry.label.trim() || ! entry.statement.trim() ) {
+		return null;
+	}
+	const { label, statement, contributor, role } = entry;
+	return { label, statement, contributor, role };
+}
+
+export function creditTemplates( raw ) {
+	return contributionEntries( raw ).flatMap( ( item ) => {
+		const wording = reusableWording( item );
+		return wording ? [ { id: item.id, ...wording } ] : [];
+	} );
+}
+
+export function copyTemplate( template, current = {} ) {
+	const wording = reusableWording( template );
+	if ( ! wording ) {
+		return current;
+	}
+	return {
+		...current,
+		...wording,
+		id: current.id || createInstanceId(),
+		targetType: current.targetType || 'manual',
+		libraryId: template.id,
+	};
+}

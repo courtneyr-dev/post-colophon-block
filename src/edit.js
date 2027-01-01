@@ -1,6 +1,6 @@
 import Contributions, { ExportPanel } from './contributions';
 import { ImageFields, ImageList, ImagePanel } from './image-credits';
-import Library from './library';
+import Library, { CreditLibrary } from './library';
 import {
 	InspectorControls,
 	RichText,
@@ -14,7 +14,7 @@ import {
 	TextareaControl,
 	ToggleControl,
 } from '@wordpress/components';
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import {
@@ -158,6 +158,8 @@ export default function Edit( {
 		labels,
 	} = attributes;
 
+	const { __unstableMarkLastChangeAsPersistent: finishTyping } =
+		useDispatch( blockEditorStore );
 	const imageCredits = readCredits( attributes.imageCredits );
 	const contributions = readCredits( attributes.contributions );
 	const credits = publishedImages( imageCredits );
@@ -479,6 +481,16 @@ export default function Edit( {
 						);
 					} ) }
 				</PanelBody>
+				<CreditLibrary
+					items={ contributions }
+					onChange={ ( next ) => {
+						// Keep a library action separate from typing in the same attribute.
+						finishTyping?.();
+						setAttributes( {
+							contributions: storeCredits( next ),
+						} );
+					} }
+				/>
 				<Library
 					clientId={ clientId }
 					selected={ disclosures }

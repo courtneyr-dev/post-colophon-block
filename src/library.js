@@ -1,4 +1,9 @@
 import {
+	creditTemplates,
+	reusableWording,
+	copyTemplate,
+} from './contributions-model';
+import {
 	Button,
 	CheckboxControl,
 	PanelBody,
@@ -35,15 +40,13 @@ function controlTitle( entries, entry ) {
 		: `${ title } (${ sameRole.indexOf( entry ) + 1 })`;
 }
 
-export default function Library( { selected, onChange, clientId } ) {
+function useAccountLibrary( key, normalize ) {
 	const raw = useSelect(
-		( select ) => select( 'core/preferences' ).get( scope, 'library' ),
-		[]
+		( select ) => select( 'core/preferences' ).get( scope, key ),
+		[ key ]
 	);
 	const { set } = useDispatch( 'core/preferences' );
-	const entries = normalizeDisclosures( raw );
-	const [ draft, edit ] = useState( empty );
-	const [ removing, confirm ] = useState( '' );
+	const entries = normalize( raw );
 	const [ status, announce ] = useState( '' );
 	const [ pending, verify ] = useState( null );
 	const [ failed, markFailed ] = useState( false );
@@ -63,10 +66,10 @@ export default function Library( { selected, onChange, clientId } ) {
 					return;
 				}
 				const stored =
-					user?.meta?.persisted_preferences?.[ scope ]?.library;
+					user?.meta?.persisted_preferences?.[ scope ]?.[ key ];
 				if (
 					Array.isArray( stored ) &&
-					JSON.stringify( normalizeDisclosures( stored ) ) ===
+					JSON.stringify( normalize( stored ) ) ===
 						JSON.stringify( pending )
 				) {
 					announce(
@@ -102,7 +105,7 @@ export default function Library( { selected, onChange, clientId } ) {
 			stopped = true;
 			clearTimeout( timer );
 		};
-	}, [ pending ] );
+	}, [ pending, key, normalize ] );
 	const update = ( next ) => {
 		markFailed( false );
 		announce(
@@ -111,9 +114,19 @@ export default function Library( { selected, onChange, clientId } ) {
 				'trail-imprint-post-colophon'
 			)
 		);
-		set( scope, 'library', next );
+		set( scope, key, next );
 		verify( next );
 	};
+	return { entries, update, status, failed, announce };
+}
+
+export default function Library( { selected, onChange, clientId } ) {
+	const { entries, update, status, failed, announce } = useAccountLibrary(
+		'library',
+		normalizeDisclosures
+	);
+	const [ draft, edit ] = useState( empty );
+	const [ removing, confirm ] = useState( '' );
 	const types = disclosureTypes(
 		[
 			__( 'Board service and leadership', 'trail-imprint-post-colophon' ),
@@ -434,6 +447,246 @@ export default function Library( { selected, onChange, clientId } ) {
 						'Retry account save',
 						'trail-imprint-post-colophon'
 					) }
+				</Button>
+			) }
+		</PanelBody>
+	);
+}
+
+function wordingSummary( item ) {
+	return [ item.label, item.statement, item.contributor, item.role ]
+		.filter( Boolean )
+		.join( ' · ' );
+}
+
+export function CreditLibrary( { items, onChange } ) {
+	const { entries, update, status, failed } = useAccountLibrary(
+		'credits',
+		creditTemplates
+	);
+	const [ selected, choose ] = useState( [] );
+	const [ confirming, confirmAction ] = useState( '' );
+	const chosen = entries.filter( ( entry ) =>
+		selected.includes( JSON.stringify( entry ) )
+	);
+	function action( key, label, apply ) {
+		const active = confirming === key;
+		return (
+			<>
+				<Button
+					variant="secondary"
+					onClick={ () => {
+						if ( ! active ) {
+							confirmAction( key );
+							return;
+						}
+						confirmAction( '' );
+						apply();
+					} }
+				>
+					{ active
+						? sprintf(
+								/* translators: %s: Action requiring confirmation. */
+								__(
+									'Confirm: %s',
+									'trail-imprint-post-colophon'
+								),
+								label
+							)
+						: label }
+				</Button>
+				{ active && (
+					<Button
+						variant="tertiary"
+						onClick={ () => confirmAction( '' ) }
+					>
+						{ __( 'Cancel', 'trail-imprint-post-colophon' ) }
+					</Button>
+				) }
+			</>
+		);
+	}
+	return (
+		<PanelBody
+			title={ __( 'Reusable credits', 'trail-imprint-post-colophon' ) }
+			initialOpen={ false }
+		>
+			<p>
+				{ __(
+					'Save a label, public statement, contributor and role to your account. Add selected copies to this post, then set scope, sources, terms, AI levels and review details separately.',
+					'trail-imprint-post-colophon'
+				) }
+			</p>
+			{ entries.map( ( entry, index ) => {
+				const key = JSON.stringify( entry );
+				return (
+					<fieldset key={ entry.id }>
+						<legend>
+							{ index + 1 }. { entry.label }
+						</legend>
+						<CheckboxControl
+							label={ wordingSummary( entry ) }
+							checked={ selected.includes( key ) }
+							onChange={ ( checked ) =>
+								choose(
+									checked
+										? [ ...selected, key ]
+										: selected.filter(
+												( value ) => value !== key
+											)
+								)
+							}
+						/>
+						{ action(
+							'remove' + key,
+							__(
+								'Remove from reusable credits',
+								'trail-imprint-post-colophon'
+							),
+							() =>
+								update(
+									entries.filter(
+										( row ) => row.id !== entry.id
+									)
+								)
+						) }
+					</fieldset>
+				);
+			} ) }
+			{ entries.length > 0 && (
+				<Button
+					variant="secondary"
+					disabled={ ! chosen.length }
+					onClick={ () => {
+						onChange( [
+							...items,
+							...chosen.map( ( entry ) => copyTemplate( entry ) ),
+						] );
+						choose( [] );
+					} }
+				>
+					{ __(
+						'Add selected copies',
+						'trail-imprint-post-colophon'
+					) }
+				</Button>
+			) }
+			{ items.map( ( item, index ) => {
+				const wording = reusableWording( item );
+				const source = entries.find(
+					( entry ) => entry.id === item?.libraryId
+				);
+				if ( ! wording && ! source ) {
+					return null;
+				}
+				const key = JSON.stringify( [ index, item, source ] );
+				return (
+					<fieldset key={ item.id || index }>
+						<legend>
+							{ sprintf(
+								/* translators: %d: Position in the current post. */
+								__(
+									'Post credit %d',
+									'trail-imprint-post-colophon'
+								),
+								index + 1
+							) }
+						</legend>
+						<p>
+							{ wordingSummary(
+								reusableWording( item ) || {
+									label: String( item.label || '' ),
+									statement: String( item.statement || '' ),
+								}
+							) }
+						</p>
+						{ wording && (
+							<Button
+								variant="secondary"
+								onClick={ () => {
+									const entry = {
+										id: createInstanceId(),
+										...wording,
+									};
+									update( [ ...entries, entry ] );
+									onChange(
+										items.map( ( row, i ) =>
+											i === index
+												? {
+														...row,
+														libraryId: entry.id,
+													}
+												: row
+										)
+									);
+								} }
+							>
+								{ __(
+									'Save as new reusable credit',
+									'trail-imprint-post-colophon'
+								) }
+							</Button>
+						) }
+						{ source &&
+							JSON.stringify( wording ) !==
+								JSON.stringify( reusableWording( source ) ) && (
+								<>
+									<p>
+										{ __(
+											'Account wording differs. Refresh replaces all four wording fields in this post. Updating the account leaves other posts unchanged.',
+											'trail-imprint-post-colophon'
+										) }
+									</p>
+									<p>{ wordingSummary( source ) }</p>
+									{ action(
+										'refresh' + key,
+										__(
+											'Refresh this copy',
+											'trail-imprint-post-colophon'
+										),
+										() =>
+											onChange(
+												items.map( ( row, i ) =>
+													i === index
+														? copyTemplate(
+																source,
+																row
+															)
+														: row
+												)
+											)
+									) }
+									{ wording &&
+										action(
+											'update' + key,
+											__(
+												'Update account wording',
+												'trail-imprint-post-colophon'
+											),
+											() =>
+												update(
+													entries.map( ( row ) =>
+														row.id === source.id
+															? {
+																	id: source.id,
+																	...wording,
+																}
+															: row
+													)
+												)
+										) }
+								</>
+							) }
+					</fieldset>
+				);
+			} ) }
+			<p role="status">{ status }</p>
+			{ failed && (
+				<Button
+					variant="secondary"
+					onClick={ () => update( [ ...entries ] ) }
+				>
+					{ __( 'Retry credit save', 'trail-imprint-post-colophon' ) }
 				</Button>
 			) }
 		</PanelBody>
