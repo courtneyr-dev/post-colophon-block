@@ -734,6 +734,16 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		await frame.getByLabel( 'Public statement' ).fill( 'Translated by Lee' );
 		await openBlockSidebar( page );
 		await openPanel( page, 'Narration' );
+		const source = page.getByLabel( 'Public source URL' );
+		const reminder = page.getByText( /Check the source link manually/ );
+		const sourceUrl = 'https://example.org/transcript';
+		await expect( reminder ).toHaveCount( 0 );
+		await source.fill( sourceUrl );
+		await expect( reminder ).toBeVisible();
+		await source.fill( '' );
+		await expect( reminder ).toHaveCount( 0 );
+		await source.fill( sourceUrl );
+		await expect( reminder ).toBeVisible();
 		await page.getByLabel( 'Start (mm:ss or hh:mm:ss)' ).fill( '02:14' );
 		await expect( frame.getByText( /Enter both times/ ) ).toBeVisible();
 		await page.getByLabel( 'End (mm:ss or hh:mm:ss)' ).fill( '02:48' );
@@ -746,6 +756,11 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		await page.goto( url );
 		const credit = page.locator( '.pcb-row--contribution' );
 		await expect( credit ).toContainText( '02:14–02:48' );
+		await expect( credit.getByRole( 'link' ) ).toHaveAttribute(
+			'href',
+			sourceUrl
+		);
+		await expect( reminder ).toHaveCount( 0 );
 		await expect( credit ).toContainText( '(AIL) 0' );
 		await expect( page.locator( '[data-ail-text], [data-ail-media]' ) ).toHaveCount( 0 );
 	} );
