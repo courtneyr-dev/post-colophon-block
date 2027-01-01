@@ -89,6 +89,10 @@
       "type": "string",
       "default": ""
     },
+    "contributions": {
+      "type": "array",
+      "default": []
+    },
     "imageCredits": {
       "type": "array",
       "default": []
