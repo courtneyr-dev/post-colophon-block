@@ -82,7 +82,11 @@ export function collectExportableRecords(
 		);
 		rows.push(
 			Object.freeze( {
-				recordType: item.targetType || 'contribution',
+				recordType:
+					item.targetType ||
+					( item.anchor || item.attachmentId
+						? 'contribution'
+						: 'manual' ),
 				label: item.label,
 				scope: formatContributionScope( item ),
 				contributor: item.contributor,
