@@ -211,8 +211,8 @@ export function ImagePanel( { value, onChange, options } ) {
 		entries.map( ( item ) => item.id ).filter( Boolean )
 	);
 	const reviewInputs = useMemo(
-		() => imageReviewInputs( blocks, JSON.parse( reviewIds ) ),
-		[ blocks, reviewIds ]
+		() => imageReviewInputs( blocks, JSON.parse( reviewIds ), featured ),
+		[ blocks, reviewIds, featured ]
 	);
 	const available = site
 		? images.filter(

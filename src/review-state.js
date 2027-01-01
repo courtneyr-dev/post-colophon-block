@@ -313,7 +313,7 @@ export function evaluateReviewState( contribution, targets, currentSite ) {
 	};
 }
 
-export function imageReviewInputs( blocks, creditedIds ) {
+export function imageReviewInputs( blocks, creditedIds, featuredId ) {
 	const byId = new Map();
 	const wanted = new Set( creditedIds );
 	if ( ! wanted.size ) {
@@ -354,6 +354,13 @@ export function imageReviewInputs( blocks, creditedIds ) {
 			}
 			visit( innerBlocks );
 		}
+	}
+	if (
+		Number.isSafeInteger( featuredId ) &&
+		featuredId > 0 &&
+		wanted.has( featuredId )
+	) {
+		byId.set( featuredId, new Set( [ 'featured' ] ) );
 	}
 	visit( blocks );
 	return byId;

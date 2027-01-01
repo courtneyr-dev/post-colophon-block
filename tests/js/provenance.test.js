@@ -1315,6 +1315,21 @@ test( 'shared image checks follow changes without publishing private source data
 		imageReviewInputs( [ photo, crop ], [ 12 ] ).get( 12 ).size,
 		2
 	);
+	const { findPostImages } = await import( '../../src/model.js' );
+	const coverOnly = key( [ crop ] );
+	const featuredUses = imageReviewInputs( [ crop ], [ 12 ], 12 );
+	assert.equal( findPostImages( [ crop ], 12 ).length, 1 );
+	assert.equal( featuredUses.size, 1 );
+	assert.equal( featuredUses.get( 12 ).size, 2 );
+	assert.notEqual(
+		imageReviewKey( 12, featuredUses.get( 12 ), media ),
+		coverOnly
+	);
+	for ( const featured of [ 0, 13 ] ) {
+		const uses = imageReviewInputs( [ crop ], [ 12 ], featured );
+		assert.equal( uses.size, 1 );
+		assert.equal( imageReviewKey( 12, uses.get( 12 ), media ), coverOnly );
+	}
 	const before = key( [ photo, crop ] );
 	const withFocus = ( focalPoint ) =>
 		key( [
