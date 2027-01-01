@@ -881,10 +881,42 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			expect( record.entries ).toEqual( credits );
 		}
 		expect( result.raw.join( '' ) ).not.toMatch( /Bob Smith|40\.7128,-74\.0060/ );
+		await frame.getByLabel( 'Credit label', { exact: true } ).first().click();
+		await openBlockSidebar( page );
+		await openPanel( page, 'Download public credits' );
+		for ( const name of [ /Interview opening/, /Sampling limits/ ] ) {
+			await page.getByRole( 'checkbox', { name } ).check();
+		}
+		const download = async ( format ) => {
+			const pending = page.waitForEvent( 'download' );
+			await page.getByRole( 'button', { name: 'Download ' + format } ).click();
+			const file = await pending;
+			expect( file.suggestedFilename() ).toBe( 'trail-imprint.' + format.toLowerCase() );
+			return require( 'node:fs/promises' ).readFile( await file.path(), 'utf8' );
+		};
+		const json = await download( 'JSON' );
+		const csv = await download( 'CSV' );
+		const { records } = JSON.parse( json );
+		expect( records.map( ( row ) => row.label ) ).toEqual( [ 'Interview opening', 'Sampling limits' ] );
+		expect( records[ 0 ].statement ).toBe( cases[ 0 ].statement );
+		expect( records[ 1 ].reviewLimits ).toBe( cases.at( -1 ).review.limits );
+		const [ header, ...lines ] = csv.trimEnd().split( '\r\n' );
+		expect( lines ).toHaveLength( 2 );
+		for ( const [ i, row ] of records.entries() ) {
+			const cells = header.split( ',' ).map( ( key ) => '"' + String( row[ key ] ?? '' ).replaceAll( '"', '""' ) + '"' );
+			expect( lines[ i ] ).toBe( cells.join( ',' ) );
+		}
+		expect( json + csv ).not.toMatch( /Bob Smith|40\.7128,-74\.0060|Spanish narration/ );
+		await frame.getByLabel( 'Public statement' ).first().fill( 'Changed locally' );
+		await expect( page.getByRole( 'button', { name: 'Download JSON' } ) ).toBeDisabled();
+		await page.evaluate( () => window.wp.data.dispatch( 'core/editor' ).undo() );
+		await expect( frame.getByLabel( 'Public statement' ).first() ).toHaveValue( cases[ 0 ].statement );
+		const reader = await context.browser().newPage();
 		const checkPages = async () => {
 			for ( const url of [ original, result.link ] ) {
-				await page.goto( url );
-				const rows = page.locator( BLOCK + ' .pcb-row--contribution' );
+				await reader.goto( url );
+				await expect( reader.locator( '#wpadminbar' ) ).toHaveCount( 0 );
+				const rows = reader.locator( BLOCK + ' .pcb-row--contribution' );
 				await expect( rows ).toHaveCount( 36 );
 				const actual = await rows.evaluateAll( ( nodes ) => nodes.map( ( row ) => ( {
 					label: row.querySelector( 'dt' ).textContent,
@@ -898,9 +930,9 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 						expect( actual[ index ].links ).toContain( item.sourceUrl );
 					}
 					const scope = formatContributionScope( published[ index ] );
+					const parts = actual[ index ].details.split( ' · ' ).map( normalize );
 					if ( item.review ) {
 						const { reviewer, date, environment, method, limits } = item.review;
-						const parts = actual[ index ].details.split( ' · ' ).map( normalize );
 						for ( const value of [
 							reviewer && 'Reviewed by ' + reviewer,
 							date && 'Review date ' + date,
@@ -911,21 +943,25 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 					}
 					for ( const field of [ scope, item.statement, item.withheld, item.contributor, item.role ] ) {
 						if ( field ) {
-							expect( normalize( actual[ index ].details ) ).toContain( normalize( field ) );
+							expect( parts ).toContain( normalize( field ) );
 						}
 					}
 				}
 			}
 		};
-		await checkPages();
-		await context.clearCookies();
-		await loginAs( page );
 		try {
-			await setPluginActive( page, false );
-			await expect( page.locator( PLUGIN_ROW + ' span.activate a' ) ).toBeVisible();
 			await checkPages();
+			await context.clearCookies();
+			await loginAs( page );
+			try {
+				await setPluginActive( page, false );
+				await expect( page.locator( PLUGIN_ROW + ' span.activate a' ) ).toBeVisible();
+				await checkPages();
+			} finally {
+				await setPluginActive( page, true );
+			}
 		} finally {
-			await setPluginActive( page, true );
+			await reader.close();
 		}
 	} );
 
