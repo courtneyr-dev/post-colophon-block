@@ -6,7 +6,7 @@ import {
 	TextareaControl,
 } from '@wordpress/components';
 import { store as blockEditorStore } from '@wordpress/block-editor';
-import { useEffect, useMemo, useState } from '@wordpress/element';
+import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import {
@@ -118,6 +118,7 @@ export function ImageFields( { value, onChange, labels } ) {
 export function ImagePanel( { value, onChange, options } ) {
 	const entries = imageEntries( value );
 	const duplicates = duplicateImages( entries );
+	const focusIndex = useRef( null );
 	const site = useSiteKey();
 	const { selectBlock } = useDispatch( blockEditorStore );
 	const { blocks, featured } = useSelect( ( select ) => {
@@ -143,12 +144,23 @@ export function ImagePanel( { value, onChange, options } ) {
 					)
 			)
 		: [];
-	const choices = [
+	const relinkable = site
+		? images.filter(
+				( image ) =>
+					! entries.some(
+						( entry ) =>
+							entry.site === site &&
+							entry.id === image.id &&
+							( entry.label || entry.note || entry.level )
+					)
+			)
+		: [];
+	const choices = ( candidates ) => [
 		{
 			value: '',
 			label: __( 'Select an image', 'trail-imprint-post-colophon' ),
 		},
-		...available.map( ( { id, alt } ) => ( {
+		...candidates.map( ( { id, alt } ) => ( {
 			value: String( id ),
 			label:
 				'#' +
@@ -159,7 +171,8 @@ export function ImagePanel( { value, onChange, options } ) {
 					: alt ),
 		} ) ),
 	];
-	const add = ( selected ) =>
+	const add = ( selected ) => {
+		focusIndex.current = entries.length;
 		onChange( [
 			...entries,
 			...selected.map( ( { id } ) => ( {
@@ -170,6 +183,7 @@ export function ImagePanel( { value, onChange, options } ) {
 				note: '',
 			} ) ),
 		] );
+	};
 	return (
 		<PanelBody
 			title={ __( 'Image disclosures', 'trail-imprint-post-colophon' ) }
@@ -196,7 +210,7 @@ export function ImagePanel( { value, onChange, options } ) {
 						'trail-imprint-post-colophon'
 					) }
 					value=""
-					options={ choices }
+					options={ choices( available ) }
 					onChange={ ( id ) => {
 						if ( id ) {
 							add( [ { id: Number( id ) } ] );
@@ -222,7 +236,16 @@ export function ImagePanel( { value, onChange, options } ) {
 						)
 					);
 				return (
-					<fieldset key={ index }>
+					<fieldset
+						key={ index }
+						tabIndex={ -1 }
+						ref={ ( node ) => {
+							if ( node && focusIndex.current === index ) {
+								focusIndex.current = null;
+								node.focus();
+							}
+						} }
+					>
 						<legend>{ imageTitle( item, index ) }</legend>
 						{ duplicates.has( item ) && (
 							<p role="status">
@@ -243,7 +266,7 @@ export function ImagePanel( { value, onChange, options } ) {
 						{ image?.alt && <p>{ image.alt }</p> }
 						{ image?.clientId && (
 							<Button
-								variant="link"
+								variant="secondary"
 								onClick={ () => selectBlock( image.clientId ) }
 							>
 								{ __(
@@ -260,17 +283,43 @@ export function ImagePanel( { value, onChange, options } ) {
 								) }
 							</p>
 						) }
-						{ item.id > 0 && ! image && available.length > 0 && (
+						{ ! image && relinkable.length > 0 && (
 							<SelectControl
 								label={ __(
 									'Relink to a post image',
 									'trail-imprint-post-colophon'
 								) }
 								value=""
-								options={ choices }
+								options={ choices( relinkable ) }
 								onChange={ ( id ) => {
 									if ( id ) {
-										update( { id: Number( id ), site } );
+										const selected = Number( id );
+										if (
+											! relinkable.some(
+												( candidate ) =>
+													candidate.id === selected
+											)
+										) {
+											return;
+										}
+										const kept = entries.filter(
+											( entry ) =>
+												entry.site !== site ||
+												entry.id !== selected
+										);
+										focusIndex.current =
+											kept.indexOf( item );
+										onChange(
+											kept.map( ( entry ) =>
+												entry === item
+													? {
+															...entry,
+															id: selected,
+															site,
+														}
+													: entry
+											)
+										);
 									}
 								} }
 								__next40pxDefaultSize
@@ -287,7 +336,7 @@ export function ImagePanel( { value, onChange, options } ) {
 							__next40pxDefaultSize
 						/>
 						<Button
-							variant="link"
+							variant="secondary"
 							isDestructive
 							onClick={ () =>
 								onChange(
