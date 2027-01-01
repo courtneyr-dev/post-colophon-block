@@ -518,15 +518,17 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		await insertColophonBlock( page );
 		await openBlockSidebar( page );
 		await openPanel( page, 'Image disclosures' );
+		await page.getByRole( 'button', { name: 'Add image manually' } ).click();
+		await frame.getByLabel( 'Public image name' ).fill( 'Trail photo' );
 		await page
 			.getByRole( 'button', { name: 'Add remaining post images' } )
 			.click();
+		await expect( page.locator( 'fieldset:focus' ) ).toHaveCount( 1 );
+		await page.getByLabel( 'Relink to a post image' ).selectOption( String( ids[ 0 ] ) );
 		await expect( frame.getByLabel( 'Public image name' ) ).toHaveCount( 2 );
 		const group = ( id, scope = frame ) =>
 			scope.getByRole( 'group', { name: 'Media #' + id, exact: true } );
-		await group( ids[ 0 ] )
-			.getByLabel( 'Public image name' )
-			.fill( 'Trail photo' );
+		await expect( group( ids[ 0 ] ).getByLabel( 'Public image name' ) ).toHaveValue( 'Trail photo' );
 		await group( ids[ 0 ], page )
 			.getByLabel( 'Image AI level' )
 			.selectOption( '0' );
