@@ -1602,3 +1602,72 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		}
 	} );
 } );
+
+if ( process.env.PCB_BASELINE && process.env.ISOLATED_PLAYGROUND_BROWSER === 'chromium' ) {
+	test( 'compare heading edits and draft saves with the pre-image editor bundle', async ( { page } ) => {
+		test.setTimeout( 240000 );
+		await loginAs( page );
+		let baseline = true;
+		let loaded = 0;
+		await page.route( '**/trail-imprint-post-colophon/build/index.js*', ( route ) => {
+			loaded++;
+			return baseline
+				? route.fulfill( { path: process.env.PCB_BASELINE, contentType: 'application/javascript' } )
+				: route.continue();
+		} );
+		for ( const count of [ 0, 100 ] ) {
+			for ( const version of [ 'baseline', 'candidate', 'candidate', 'baseline' ] ) {
+				baseline = version === 'baseline';
+				loaded = 0;
+				const frame = await openNewPost( page, 'Editor comparison' );
+				expect( loaded ).toBeGreaterThan( 0 );
+				await page.evaluate( ( size ) => {
+					const { blocks, data } = window.wp;
+					const cover = blocks.createBlock( 'post-colophon-block/colophon', { textLevel: '1' } );
+					const images = Array.from( { length: size }, ( _, i ) => blocks.createBlock( 'core/image', {
+						url: location.origin + '/wp-includes/images/blank.gif?image=' + i,
+						alt: 'Example ' + i,
+					} ) );
+					const editor = data.dispatch( 'core/block-editor' );
+					editor.resetBlocks( [ ...images, cover ] );
+					editor.selectBlock( cover.clientId );
+				}, count );
+				const heading = frame.locator( BLOCK + ' .pcb-heading' );
+				await heading.click();
+				const samples = await page.evaluate( async ( size ) => {
+					const { select, dispatch } = window.wp.data;
+					const editor = select( 'core/block-editor' );
+					const id = editor.getBlocks()[ size ].clientId;
+					const paint = () => new Promise( ( resolve ) => requestAnimationFrame( () => requestAnimationFrame( resolve ) ) );
+					const timings = [];
+					for ( let i = 0; i < 4; i++ ) {
+						const heading = 'Notes ' + i;
+						const start = performance.now();
+						dispatch( 'core/block-editor' ).updateBlockAttributes( id, { heading } );
+						await paint();
+						const rendered = performance.now();
+						if ( document.querySelector( 'iframe[name="editor-canvas"]' ).contentDocument.querySelector( '.pcb-heading' ).textContent !== heading ) {
+							throw Error( 'Heading did not render' );
+						}
+						await dispatch( 'core/editor' ).savePost();
+						const end = performance.now();
+						const post = select( 'core/editor' );
+						if ( ! post.didPostSaveRequestSucceed() || ! post.getEditedPostContent().includes( heading ) ) {
+							throw Error( 'Draft did not save' );
+						}
+						if ( i ) {
+							timings.push( [ rendered - start, end - rendered ] );
+						}
+					}
+					return timings;
+				}, count );
+				console.log( 'Editor comparison', version, count, JSON.stringify( samples ) );
+				await page.reload();
+				await waitForEditorReady( page );
+				await expect( heading ).toHaveText( 'Notes 3' );
+				await expect( frame.locator( '[data-type="core/image"]' ) ).toHaveCount( count );
+				await assertNoBlockRecoveryWarning( frame );
+			}
+		}
+	} );
+}
