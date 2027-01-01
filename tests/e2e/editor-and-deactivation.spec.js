@@ -529,6 +529,7 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		const group = ( id, scope = frame ) =>
 			scope.getByRole( 'group', { name: 'Media #' + id, exact: true } );
 		await expect( group( ids[ 0 ] ).getByLabel( 'Public image name' ) ).toHaveValue( 'Trail photo' );
+		await expect( group( ids[ 0 ], page ) ).toBeFocused();
 		await group( ids[ 0 ], page )
 			.getByLabel( 'Image AI level' )
 			.selectOption( '0' );
@@ -831,6 +832,143 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		await expect( blocks.locator( 'p.pcb-note' ) ).toHaveText(
 			'Written by hand.'
 		);
+	} );
+
+	test( '36 credit cases survive Author save, reload, copy and deactivation', async ( { page, context } ) => {
+		test.setTimeout( 120000 );
+		const cases = require( '../credit-cases.cjs' );
+		const { storeCredits } = require( '../../src/model' );
+		const { formatContributionScope, publishedContributions } = require( '../../src/contributions-model' );
+		const published = publishedContributions( cases );
+		const credits = storeCredits( cases );
+		expect( credits ).toHaveLength( 36 );
+		await loginAs( page, 'author_e2e', 'password' );
+		const frame = await openNewPost( page, 'Credit acceptance' );
+		await page.evaluate( ( contributions ) => {
+			const { blocks, data } = window.wp;
+			data.dispatch( 'core/block-editor' ).insertBlock(
+				blocks.createBlock( 'post-colophon-block/colophon', { contributions } )
+			);
+		}, credits );
+		await expect( frame.locator( BLOCK ) ).toBeVisible();
+		const original = await publishCurrentPost( page );
+		await page.reload();
+		await waitForEditorReady( page );
+		await expect( frame.locator( BLOCK ) ).toBeVisible();
+		await assertNoBlockRecoveryWarning( frame );
+		const result = await page.evaluate( async () => {
+			const { apiFetch, data, blocks } = window.wp;
+			const id = data.select( 'core/editor' ).getCurrentPostId();
+			const read = ( postId ) => apiFetch( {
+				path: '/wp/v2/posts/' + postId + '?context=edit&_fields=content',
+				cache: 'no-store',
+			} );
+			const { content } = await read( id );
+			const copy = await apiFetch( {
+				path: '/wp/v2/posts',
+				method: 'POST',
+				data: { title: 'Copied credits', content: content.raw, status: 'publish' },
+			} );
+			const saved = await read( copy.id );
+			const records = [ content.raw, saved.content.raw ].map( ( raw ) => {
+				const block = blocks.parse( raw ).find( ( b ) => b.name === 'post-colophon-block/colophon' );
+				return { valid: block.isValid, entries: block.attributes.contributions };
+			} );
+			return { records, link: copy.link, raw: [ content.raw, saved.content.raw ] };
+		} );
+		for ( const record of result.records ) {
+			expect( record.valid ).toBe( true );
+			expect( record.entries ).toEqual( credits );
+		}
+		expect( result.raw.join( '' ) ).not.toMatch( /Bob Smith|40\.7128,-74\.0060/ );
+		await frame.getByLabel( 'Credit label', { exact: true } ).first().click();
+		await openBlockSidebar( page );
+		await openPanel( page, 'Download public credits' );
+		for ( const name of [ /Interview opening/, /Sampling limits/ ] ) {
+			await page.getByRole( 'checkbox', { name } ).check();
+		}
+		const download = async ( format ) => {
+			const pending = page.waitForEvent( 'download' );
+			await page.getByRole( 'button', { name: 'Download ' + format } ).click();
+			const file = await pending;
+			expect( file.suggestedFilename() ).toBe( 'trail-imprint.' + format.toLowerCase() );
+			return require( 'node:fs/promises' ).readFile( await file.path(), 'utf8' );
+		};
+		const json = await download( 'JSON' );
+		const csv = await download( 'CSV' );
+		const { records } = JSON.parse( json );
+		expect( records.map( ( row ) => row.label ) ).toEqual( [ 'Interview opening', 'Sampling limits' ] );
+		expect( records[ 0 ].statement ).toBe( cases[ 0 ].statement );
+		expect( records[ 1 ].reviewLimits ).toBe( cases.at( -1 ).review.limits );
+		const [ header, ...lines ] = csv.trimEnd().split( '\r\n' );
+		expect( lines ).toHaveLength( 2 );
+		for ( const [ i, row ] of records.entries() ) {
+			const cells = header.split( ',' ).map( ( key ) => '"' + String( row[ key ] ?? '' ).replaceAll( '"', '""' ) + '"' );
+			expect( lines[ i ] ).toBe( cells.join( ',' ) );
+		}
+		expect( json + csv ).not.toMatch( /Bob Smith|40\.7128,-74\.0060|Spanish narration/ );
+		await frame.getByLabel( 'Public statement' ).first().fill( 'Changed locally' );
+		await expect( page.getByRole( 'button', { name: 'Download JSON' } ) ).toBeDisabled();
+		await page.evaluate( () => window.wp.data.dispatch( 'core/editor' ).undo() );
+		await expect( frame.getByLabel( 'Public statement' ).first() ).toHaveValue( cases[ 0 ].statement );
+		const reader = await context.browser().newPage();
+		const checkPages = async () => {
+			for ( const url of [ original, result.link ] ) {
+				await reader.goto( url );
+				await expect( reader.locator( '#wpadminbar' ) ).toHaveCount( 0 );
+				const rows = reader.locator( BLOCK + ' .pcb-row--contribution' );
+				await expect( rows ).toHaveCount( 36 );
+				const actual = await rows.evaluateAll( ( nodes ) => nodes.map( ( row ) => ( {
+					label: row.querySelector( 'dt' ).textContent,
+					details: row.querySelector( 'dd' ).firstChild.textContent,
+					links: Array.from( row.querySelectorAll( 'a' ), ( a ) => a.getAttribute( 'href' ) ),
+				} ) ) );
+				const normalize = ( value ) => value.replace( /[‘’]/g, "'" ).replace( /[“”]/g, '"' ).replace( /\s+/g, ' ' ).trim();
+				for ( const [ index, item ] of cases.entries() ) {
+					expect( normalize( actual[ index ].label ) ).toBe( normalize( item.label ) );
+					if ( item.sourceUrl ) {
+						expect( actual[ index ].links ).toContain( item.sourceUrl );
+					}
+					const scope = formatContributionScope( published[ index ] );
+					let details = normalize( actual[ index ].details );
+					if ( item.license === 'all-rights-reserved' ) {
+						const suffix = ' All rights reserved';
+						expect( details.endsWith( suffix ) ).toBe( true );
+						details = details.slice( 0, -suffix.length );
+					}
+					const parts = details.split( ' · ' ).map( normalize );
+					if ( item.review ) {
+						const { reviewer, date, environment, method, limits } = item.review;
+						for ( const value of [
+							reviewer && 'Reviewed by ' + reviewer,
+							date && 'Review date ' + date,
+							environment, method, limits,
+						].filter( Boolean ) ) {
+							expect( parts ).toContain( normalize( value ) );
+						}
+					}
+					for ( const field of [ scope, item.statement, item.withheld, item.contributor, item.role ] ) {
+						if ( field ) {
+							expect( parts ).toContain( normalize( field ) );
+						}
+					}
+				}
+			}
+		};
+		try {
+			await checkPages();
+			await context.clearCookies();
+			await loginAs( page );
+			try {
+				await setPluginActive( page, false );
+				await expect( page.locator( PLUGIN_ROW + ' span.activate a' ) ).toBeVisible();
+				await checkPages();
+			} finally {
+				await setPluginActive( page, true );
+			}
+		} finally {
+			await reader.close();
+		}
 	} );
 
 	test( 'an Author without unfiltered_html saves special characters and reloads without block recovery', async ( {
