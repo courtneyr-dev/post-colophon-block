@@ -212,12 +212,6 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
 
-      - name: Prepare pre-image editor comparison
-        run: |
-          git fetch --depth=1 origin 50534a29c78288cffc0a7461f13de4a0f8f841b4
-          git show FETCH_HEAD:build/index.js > "$RUNNER_TEMP/pre-image.js"
-          echo "PCB_BASELINE=$RUNNER_TEMP/pre-image.js" >> "$GITHUB_ENV"
-
       - name: Run Playwright E2E suite
         run: |
           failed=0
