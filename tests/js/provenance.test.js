@@ -1304,7 +1304,17 @@ test( 'shared image checks follow changes without publishing private source data
 		attributes: { ...photo.attributes, focalPoint: { x: 0.2, y: 0.5 } },
 	};
 	const key = ( blocks, asset = media ) =>
-		imageReviewKey( 12, imageReviewInputs( blocks ).get( 12 ), asset );
+		imageReviewKey(
+			12,
+			imageReviewInputs( blocks, [ 12 ] ).get( 12 ),
+			asset
+		);
+	assert.equal( imageReviewInputs( [ photo ], [] ).size, 0 );
+	assert.equal( imageReviewInputs( [ photo ], [ 13 ] ).size, 0 );
+	assert.equal(
+		imageReviewInputs( [ photo, crop ], [ 12 ] ).get( 12 ).size,
+		2
+	);
 	const before = key( [ photo, crop ] );
 	assert.equal(
 		before,

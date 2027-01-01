@@ -205,9 +205,12 @@ export function ImagePanel( { value, onChange, options } ) {
 		() => findPostImages( blocks, featured ),
 		[ blocks, featured ]
 	);
+	const reviewIds = JSON.stringify(
+		entries.map( ( item ) => item.id ).filter( Boolean )
+	);
 	const reviewInputs = useMemo(
-		() => imageReviewInputs( blocks ),
-		[ blocks ]
+		() => imageReviewInputs( blocks, JSON.parse( reviewIds ) ),
+		[ blocks, reviewIds ]
 	);
 	const available = site
 		? images.filter(

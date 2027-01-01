@@ -313,8 +313,12 @@ export function evaluateReviewState( contribution, targets, currentSite ) {
 	};
 }
 
-export function imageReviewInputs( blocks ) {
+export function imageReviewInputs( blocks, creditedIds ) {
 	const byId = new Map();
+	const wanted = new Set( creditedIds );
+	if ( ! wanted.size ) {
+		return byId;
+	}
 	function visit( list ) {
 		for ( const { name, attributes: attrs = {}, innerBlocks } of list ||
 			[] ) {
@@ -326,7 +330,11 @@ export function imageReviewInputs( blocks ) {
 				( name === 'core/cover' && attrs.backgroundType !== 'video' )
 			) {
 				const id = media ? attrs.mediaId : attrs.id;
-				if ( Number.isSafeInteger( id ) && id > 0 ) {
+				if (
+					wanted.has( id ) &&
+					Number.isSafeInteger( id ) &&
+					id > 0
+				) {
 					const values = byId.get( id ) || new Set();
 					values.add(
 						JSON.stringify(
