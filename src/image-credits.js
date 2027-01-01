@@ -139,29 +139,31 @@ function ImageReview( { item, values, update } ) {
 	}, [ key ] );
 	const digest = result?.key === key ? result.digest : '';
 	const same = digest && digest === item.imageDigest;
+	let message;
+	if ( ! digest ) {
+		message = __(
+			'Image comparison unavailable. Check the file manually.',
+			'trail-imprint-post-colophon'
+		);
+	} else if ( same ) {
+		message = __(
+			'Image details match your last check.',
+			'trail-imprint-post-colophon'
+		);
+	} else if ( item.imageDigest ) {
+		message = __(
+			'Image content or source changed. Check this credit again.',
+			'trail-imprint-post-colophon'
+		);
+	} else {
+		message = __(
+			'Check the image before recording a comparison.',
+			'trail-imprint-post-colophon'
+		);
+	}
 	return (
 		<>
-			<p role="status">
-				{ ! digest
-					? __(
-							'Image comparison unavailable. Check the file manually.',
-							'trail-imprint-post-colophon'
-						)
-					: same
-						? __(
-								'Image details match your last check.',
-								'trail-imprint-post-colophon'
-							)
-						: item.imageDigest
-							? __(
-									'Image content or source changed. Check this credit again.',
-									'trail-imprint-post-colophon'
-								)
-							: __(
-									'Check the image before recording a comparison.',
-									'trail-imprint-post-colophon'
-								) }
-			</p>
+			<p role="status">{ message }</p>
 			{ values?.size > 1 && (
 				<p>
 					{ __(
