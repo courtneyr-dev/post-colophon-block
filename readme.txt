@@ -20,6 +20,20 @@ You wrote the trail guide and used AI to illustrate it. The **Post Colophon** bl
 
 Choose an AI Influence Level (AIL) for the writing and another for images and media. Both start at **Not shown**. The block never assigns a level for you. Add a note about the illustration or explain how you checked the draft.
 
+= Credit one image =
+
+Select Post Colophon and open **Image disclosures** in the block settings. Use **Choose a post image** to pick a photo or **Add remaining post images** to include every available attachment. If an external image is missing from the list, choose **Add image manually**.
+
+In the block, enter a **Public image name** that readers can recognize, such as “Trail map above the elevation chart.” Add a note in the block or choose **Image AI level** in the sidebar. A name alone won’t display a credit. If you use the same attachment as the featured image and in a gallery, one credit covers both uses.
+
+= Credit a passage or recording =
+
+Choose **Add a contribution** in the block. Enter “Spanish narration” under **Credit label** and “I recorded the introduction again after the interview” under **Public statement**.
+
+Open **Spanish narration** in the block settings. Under **Linked content**, choose the recording. Enter `02:14` for Start and `02:48` for End. Preview the post to check the interval. Leave both times blank for the whole recording. An incomplete or reversed interval hides the credit until you correct it.
+
+For a passage, give the target block a unique HTML anchor under Advanced, then select it under **Linked content**. For a printed source, choose **Manual description** and enter the page or slide. Add the contributor, role, public source link and reuse terms that apply to that item.
+
 = Credit sources and show a license =
 
 Link to the original data, list your tools and choose a Creative Commons license, all rights reserved or custom wording. Empty fields stay out of the published post. Readers see the full colophon unless you enable a collapsible disclosure.
@@ -28,6 +42,12 @@ Link to the original data, list your tools and choose a Creative Commons license
 
 For a WordPress.org Docs article about the Image block, open Human review in the Post Colophon block settings. Enter the reviewer’s public name under Reviewed by, the Review date, the WordPress version tested and What the reviewer verified. For example, “I changed the alt text, saved the post and checked the published image.” Leave unknown fields blank. These public details describe a check you performed. The block does not verify it for you.
 
+For a single contribution, link one local item, enter **Reviewed by** and **Review date**, then choose **Confirm human review** after checking the work. The editor can flag changes to the linked content or source. Removing the target leaves the public wording intact. Check duplicate anchors and copied attachment links manually. A file replaced at the same URL can escape detection.
+
+= Download selected credits =
+
+Open **Download public credits** in the block settings. Select the image and contribution rows you want, then choose **Download JSON** or **Download CSV**. Changing the public credit list clears your selection. Check the file before sharing it. It can include names, sources, terms and public review details.
+
 = Reuse disclosures across posts =
 
 Save disclosures about employment, sponsorships, affiliate links or advisory roles in your WordPress account. In the Post Colophon block settings, open Disclosure library. Choose a disclosure type or enter your own. The library suggests custom types from your saved entries. Give each entry a public label under Relationship or topic and write the disclosure text. You can add an organization, role, current or former status and dates. To describe two board positions, save two entries under Board service and leadership. Only select the positions that apply to the article. Choose Add to library. Wait for “Saved to your account” before leaving the editor. If the save is unconfirmed, choose Retry account save. Check the entries that apply to this article. Only selected copies appear in the block.
@@ -35,6 +55,8 @@ Save disclosures about employment, sponsorships, affiliate links or advisory rol
 For a Disclosures page, insert Post Colophon, change its heading to Disclosures and choose Use all and refresh copies. Check the result before publishing. Repeat that step and save the page after adding or editing entries. To refresh a single entry, choose Update this copy. Removing an entry from your library leaves published copies intact. Open each affected post or page and find Saved copy only in the Disclosure library. Choose the removal button for that entry (for example, “Remove Sponsorship from this post”) and save the post or page. Use all and refresh copies keeps these saved copies until you remove them.
 
 == Privacy ==
+
+Treat every field as public. WordPress can store unfinished credits in block comments, revisions and backups even when readers see no row. If you removed names from a screenshot, write “I removed customer names” and leave the original names out. Downloads use your browser and omit internal attachment IDs and comparison hashes.
 
 Trail Imprint checks your account save through the built-in WordPress user API. WordPress stores the library in your editor preferences and can keep a recovery copy in the browser. Use public wording and keep confidential information out. Clearing editor preferences may remove your library. Remove unwanted entries before deleting the plugin. Selected text becomes part of the post and may remain in revisions and backups. The plugin adds no custom REST endpoint or external service. Readers can follow links you include, including license deeds and the optional AIL scale link.
 
@@ -59,7 +81,7 @@ Trail Imprint checks your account save through the built-in WordPress user API. 
 
 = Can I disclose AI use for a banner without assigning a level to my writing? =
 
-Yes. In **AI involvement**, leave the text level at **Not shown**. Set the media level and add a note identifying the banner. Preview the credits to confirm the note makes clear which images you created with AI.
+Yes. Leave both overall levels at **Not shown**. In **Image disclosures**, choose the banner and set its **Image AI level**. Enter a public name in the block. Preview the post and check that the level appears beside the banner credit only.
 
 = What is AIL? =
 
@@ -111,6 +133,12 @@ Build the compiled assets with `@wordpress/scripts`:
     npm ci && npm run build
 
 == Changelog ==
+
+### Unreleased
+
+* Credit individual images, passages and timed segments without changing the overall AI levels.
+* Record a human review for linked content and download selected credits as JSON or CSV.
+* Preserve angle brackets and ampersands when Authors save image and contribution text.
 
 ### 0.2.0
 

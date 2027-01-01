@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- [Individual image credits](https://github.com/courtneyr-dev/post-colophon-block/pull/33) with optional AI levels and notes, shared across repeated uses of an attachment.
+- [Contribution credits](https://github.com/courtneyr-dev/post-colophon-block/pull/34) for linked passages and timed media, with source links, reuse terms, human review reminders and selected JSON or CSV downloads.
+
+### Fixed
+
+- [Author credit text](https://github.com/courtneyr-dev/post-colophon-block/pull/35) retains angle brackets and ampersands when WordPress filters block attributes on save.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added
