@@ -510,6 +510,7 @@ export function normalizeAttributes( attributes ) {
 		textLevel: normalizeLevel( raw.textLevel ),
 		mediaLevel: normalizeLevel( raw.mediaLevel ),
 		mediaNote: asString( raw.mediaNote ),
+		imageCredits: publishedImages( raw.imageCredits ),
 		disclosures: normalizeDisclosures( raw.disclosures ),
 		reviewer: asString( raw.reviewer ).trim(),
 		reviewDate: asString( raw.reviewDate ).trim(),
@@ -536,7 +537,10 @@ export function getVisibleRows( attributes ) {
 	const safe = normalizeAttributes( attributes );
 	const rows = {
 		text: safe.textLevel !== '',
-		media: safe.mediaLevel !== '' || hasVisibleText( safe.mediaNote ),
+		media:
+			safe.mediaLevel !== '' ||
+			hasVisibleText( safe.mediaNote ) ||
+			safe.imageCredits.length > 0,
 		sources: hasVisibleText( safe.sourcesNote ),
 		license: getLicenseDisplay( safe.license, safe.licenseCustom ) !== null,
 		disclosures: safe.disclosures.length > 0,
@@ -545,4 +549,96 @@ export function getVisibleRows( attributes ) {
 	};
 	rows.any = Object.values( rows ).some( Boolean );
 	return rows;
+}
+
+export function findPostImages( blocks, featuredId ) {
+	const images = new Map();
+	function add( id, alt, clientId ) {
+		if ( ! Number.isSafeInteger( id ) || id <= 0 ) {
+			return;
+		}
+		const image = images.get( id ) || { id, alt: '' };
+		if ( ! image.alt && typeof alt === 'string' ) {
+			image.alt = alt.trim();
+		}
+		if ( ! image.clientId && typeof clientId === 'string' ) {
+			image.clientId = clientId;
+		}
+		images.set( id, image );
+	}
+	add( featuredId );
+	function visit( list ) {
+		for ( const {
+			name,
+			attributes: a = {},
+			innerBlocks,
+			clientId,
+		} of list || [] ) {
+			if (
+				name === 'core/image' ||
+				( name === 'core/cover' && a.backgroundType !== 'video' )
+			) {
+				add( a.id, a.alt, clientId );
+			} else if (
+				name === 'core/media-text' &&
+				a.mediaType === 'image'
+			) {
+				add( a.mediaId, a.mediaAlt, clientId );
+			}
+			visit( innerBlocks );
+		}
+	}
+	visit( blocks );
+	return Array.from( images.values() );
+}
+
+export function imageEntries( value ) {
+	if ( ! Array.isArray( value ) ) {
+		return [];
+	}
+	const string = ( field ) => ( typeof field === 'string' ? field : '' );
+	return value
+		.filter( ( item ) => item && typeof item === 'object' )
+		.map( ( item ) => ( {
+			id: Number.isSafeInteger( item.id ) && item.id > 0 ? item.id : 0,
+			site: /^[a-f0-9]{64}$/.test( string( item.site ) ) ? item.site : '',
+			label: string( item.label ),
+			level: normalizeLevel( item.level ),
+			note: string( item.note ),
+		} ) );
+}
+
+export function duplicateImages( entries ) {
+	const seen = new Set();
+	const duplicates = new Set();
+	for ( const entry of entries ) {
+		if ( ! entry.id || ! entry.site || ! hasImageCredit( entry ) ) {
+			continue;
+		}
+		const key = entry.site + ':' + entry.id;
+		if ( seen.has( key ) ) {
+			duplicates.add( entry );
+		}
+		seen.add( key );
+	}
+	return duplicates;
+}
+
+function hasImageCredit( entry ) {
+	return entry.label.trim() && ( entry.level !== '' || entry.note.trim() );
+}
+
+export function publishedImages( value ) {
+	const entries = imageEntries( value );
+	const duplicates = duplicateImages( entries );
+	return entries.filter(
+		( item ) => hasImageCredit( item ) && ! duplicates.has( item )
+	);
+}
+
+export function linkedImage( item, images, site ) {
+	if ( ! site || item.site !== site || ! item.id ) {
+		return undefined;
+	}
+	return images.find( ( image ) => image.id === item.id );
 }

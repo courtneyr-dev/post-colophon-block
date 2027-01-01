@@ -1,3 +1,4 @@
+import { ImageList } from './image-credits';
 import { RichText, useBlockProps } from '@wordpress/block-editor';
 import { Fragment } from '@wordpress/element';
 import {
@@ -47,7 +48,10 @@ function renderBody( safe, rows ) {
 		rows.review ||
 		rows.disclosures;
 	const showScaleLink =
-		safe.linkScale && ( safe.textLevel !== '' || safe.mediaLevel !== '' );
+		safe.linkScale &&
+		( safe.textLevel !== '' ||
+			safe.mediaLevel !== '' ||
+			safe.imageCredits.some( ( item ) => item.level ) );
 
 	return (
 		<>
@@ -78,6 +82,10 @@ function renderBody( safe, rows ) {
 										value={ safe.mediaNote }
 									/>
 								) }
+								<ImageList
+									entries={ safe.imageCredits }
+									labels={ labels }
+								/>
 							</dd>
 						</div>
 					) }
