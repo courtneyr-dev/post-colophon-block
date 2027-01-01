@@ -538,6 +538,21 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		await group( ids[ 1 ] )
 			.getByLabel( 'How you made this image, tools and credits' )
 			.fill( 'From my sketch' );
+		const photoCredit = group( ids[ 0 ], page );
+		await photoCredit.getByRole( 'button', { name: 'I checked all uses of this image' } ).click();
+		await expect( photoCredit ).toContainText( 'Image details match your last check.' );
+		const changeAlt = alt => page.evaluate( ( { id, next } ) => {
+			const editor = window.wp.data.select( 'core/block-editor' );
+			const photo = editor.getBlocks().find( b => b.name === 'core/gallery' )
+				.innerBlocks.find( b => b.attributes.id === id );
+			const previous = photo.attributes.alt;
+			window.wp.data.dispatch( 'core/block-editor' ).updateBlockAttributes( photo.clientId, { alt: next } );
+			return previous;
+		}, { id: ids[ 0 ], next: alt } );
+		const previousAlt = await changeAlt( 'Changed for credit review' );
+		await expect( photoCredit ).toContainText( 'Image content or source changed.' );
+		await changeAlt( previousAlt );
+		await expect( photoCredit ).toContainText( 'Image details match your last check.' );
 		const inlineAxe = await new AxeBuilder( { page } )
 			.include( [ 'iframe[name="editor-canvas"]', BLOCK ] )
 			.withTags( AXE_TAGS )
