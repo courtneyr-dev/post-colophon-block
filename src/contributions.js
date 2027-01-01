@@ -16,7 +16,7 @@ import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { createInstanceId, VALID_LICENSES } from './model';
 import {
-	findPostTargets,
+	contributionTargets,
 	normalizeTimeRange,
 	normalizeSafeUrl,
 	contributionEntries,
@@ -39,11 +39,7 @@ function Scope( { items, update, levels, licenses } ) {
 		[]
 	);
 	const [ live, setLive ] = useState( null );
-	const key = JSON.stringify(
-		findPostTargets( blocks ).filter(
-			( t ) => t.targetType !== 'image' && ( t.anchor || t.attachmentId )
-		)
-	);
+	const key = JSON.stringify( contributionTargets( blocks ) );
 	useEffect( () => {
 		let active = true;
 		const targets = JSON.parse( key );
@@ -73,7 +69,11 @@ function Scope( { items, update, levels, licenses } ) {
 	const targets = ready ? live.targets : [];
 	const site = ready ? live.site : '';
 	const choices = Array.from(
-		new Map( targets.map( ( t ) => [ targetKeyFor( t ), t ] ) ).values()
+		new Map(
+			targets
+				.filter( ( t ) => t.targetType !== 'image' )
+				.map( ( t ) => [ targetKeyFor( t ), t ] )
+		).values()
 	);
 	return items.map( ( item, index ) => {
 		const [ entry ] = contributionEntries( [ item ] );

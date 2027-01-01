@@ -494,6 +494,18 @@ export function findPostTargets( blocks, featuredId ) {
 		} );
 	}
 
+	function nestedContent( children = [] ) {
+		return children
+			.filter(
+				( child ) => child.name !== 'post-colophon-block/colophon'
+			)
+			.map( ( child ) => [
+				child.name,
+				child.attributes,
+				nestedContent( child.innerBlocks ),
+			] );
+	}
+
 	function extractText( a ) {
 		return [ a.content, a.value, a.citation, a.caption, a.alt, a.mediaAlt ]
 			.filter( ( v ) => typeof v === 'string' && v.trim() !== '' )
@@ -630,6 +642,7 @@ export function findPostTargets( blocks, featuredId ) {
 				} );
 			} else if ( anchor ) {
 				const text = extractText( a );
+				const children = nestedContent( innerBlocks );
 				targets.push( {
 					targetType: 'block-anchor',
 					blockType: ALLOWED_BLOCK_TYPES.has( name ) ? name : '',
@@ -637,7 +650,9 @@ export function findPostTargets( blocks, featuredId ) {
 					anchor,
 					label: `#${ anchor }`,
 					url: asString( a.url || a.href ).trim(),
-					content: text || JSON.stringify( a ),
+					content: children.length
+						? JSON.stringify( [ a, children ] )
+						: text || JSON.stringify( a ),
 					source: [
 						name,
 						anchor,
@@ -654,4 +669,24 @@ export function findPostTargets( blocks, featuredId ) {
 
 	visit( blocks );
 	return targets;
+}
+
+/**
+ * Keep image collisions for review checks without offering image-only links.
+ *
+ * @param {Array<Object>} blocks Editor blocks.
+ * @return {Array<Object>} Targets for contribution reviews.
+ */
+export function contributionTargets( blocks ) {
+	const targets = findPostTargets( blocks );
+	const anchors = new Set(
+		targets
+			.filter( ( t ) => t.targetType !== 'image' && t.anchor )
+			.map( ( t ) => t.anchor )
+	);
+	return targets.filter( ( t ) =>
+		t.targetType === 'image'
+			? anchors.has( t.anchor )
+			: t.anchor || t.attachmentId
+	);
 }

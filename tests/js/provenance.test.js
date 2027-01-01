@@ -1134,3 +1134,54 @@ test( 'all 36 Coverage.md use cases publish accurately through the shared model 
 	const exported = collectExportableRecords( [], fixtures );
 	assert.equal( exported.length, 36 );
 } );
+
+test( 'group review follows nested edits and ignores editor IDs', async () => {
+	const { findPostTargets } = await loadContributions();
+	const group = ( content, clientId ) =>
+		findPostTargets( [
+			{
+				name: 'core/group',
+				attributes: { anchor: 'demo' },
+				innerBlocks: [
+					{ name: 'core/code', attributes: { content }, clientId },
+				],
+			},
+		] )[ 0 ];
+	assert.equal(
+		group( 'old', 'first' ).content,
+		group( 'old', 'second' ).content
+	);
+	assert.notEqual(
+		group( 'old', 'first' ).content,
+		group( 'new', 'first' ).content
+	);
+} );
+
+test( 'image anchors count for ambiguity but cannot replace a reviewed passage', async () => {
+	const { contributionTargets } = await loadContributions();
+	const { evaluateReviewState } = await loadReview();
+	const code = {
+		name: 'core/code',
+		attributes: { anchor: 'demo', content: 'old' },
+	};
+	const image = { name: 'core/image', attributes: { anchor: 'demo', id: 3 } };
+	const discover = ( blocks ) =>
+		enrichTargets( contributionTargets( blocks ) );
+	const [ target ] = await discover( [ code ] );
+	const entry = {
+		anchor: 'demo',
+		targetType: 'code',
+		review: {
+			reviewer: 'Lee',
+			date: '2026-12-31',
+			reviewedTargetKey: target.targetKey,
+			targetDigest: target.targetDigest,
+			sourceDigest: target.sourceDigest,
+		},
+	};
+	const status = async ( blocks ) =>
+		evaluateReviewState( entry, await discover( blocks ), '' ).status;
+	assert.equal( await status( [ code ] ), 'reviewed' );
+	assert.equal( await status( [ code, image ] ), 'ambiguous' );
+	assert.equal( await status( [ image ] ), 'missing' );
+} );
