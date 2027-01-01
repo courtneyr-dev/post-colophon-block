@@ -657,7 +657,7 @@ function mapCreditText( record, transform ) {
 	return copy;
 }
 
-export function storeCredits( entries ) {
+function escapeCredits( entries ) {
 	return entries.map( ( entry ) => ( {
 		...mapCreditText( entry, ( text ) =>
 			text
@@ -667,6 +667,77 @@ export function storeCredits( entries ) {
 		),
 		escapedText: true,
 	} ) );
+}
+
+export function storeImageCredits( entries ) {
+	return escapeCredits( imageEntries( entries ) );
+}
+
+// Keep partially typed URLs, dates and times editable without copying arbitrary
+// imported properties into the next block comment.
+const creditFields = [
+	'id',
+	'targetType',
+	'site',
+	'anchor',
+	'blockType',
+	'rangeStart',
+	'rangeEnd',
+	'language',
+	'location',
+	'label',
+	'statement',
+	'contributor',
+	'role',
+	'level',
+	'digitalSourceType',
+	'sourceLabel',
+	'sourceUrl',
+	'license',
+	'licenseCustom',
+	'withheld',
+	'libraryId',
+	'libraryVersion',
+];
+const reviewFields = [
+	'reviewer',
+	'date',
+	'environment',
+	'method',
+	'limits',
+	'targetDigest',
+	'sourceDigest',
+	'reviewedTargetKey',
+];
+
+function textFields( record, fields ) {
+	const result = {};
+	for ( const field of fields ) {
+		if ( typeof record[ field ] === 'string' ) {
+			result[ field ] = record[ field ];
+		}
+	}
+	return result;
+}
+
+export function storeCredits( entries ) {
+	return escapeCredits(
+		entries
+			.filter( ( item ) => item && typeof item === 'object' )
+			.map( ( item ) => {
+				const credit = textFields( item, creditFields );
+				if (
+					Number.isSafeInteger( item.attachmentId ) &&
+					item.attachmentId > 0
+				) {
+					credit.attachmentId = item.attachmentId;
+				}
+				if ( item.review && typeof item.review === 'object' ) {
+					credit.review = textFields( item.review, reviewFields );
+				}
+				return credit;
+			} )
+	);
 }
 
 export function readCredits( entries ) {

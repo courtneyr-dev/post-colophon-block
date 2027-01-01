@@ -1100,7 +1100,12 @@ test( 'all 36 Coverage.md use cases publish accurately through the shared model 
 	assert.equal( published.length, 36 );
 
 	// Privacy canaries stripped cleanly across all 36 records and exports.
-	const allJson = JSON.stringify( entries );
+	const { storeCredits } = await import( '../../src/model.js' );
+	const allJson = JSON.stringify( [
+		entries,
+		storeCredits( fixtures ),
+		collectExportableRecords( [], fixtures ),
+	] );
 	assert.equal( allJson.includes( '40.7128,-74.0060' ), false );
 	assert.equal( allJson.includes( 'Bob Smith' ), false );
 
