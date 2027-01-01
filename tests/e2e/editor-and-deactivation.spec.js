@@ -1048,6 +1048,44 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		expect( collapsedResults.violations ).toEqual( [] );
 	} );
 
+	test( 'reusable wording stays account-specific and refresh requires confirmation', async ( { page } ) => {
+		test.setTimeout( 150000 );
+		await loginAs( page );
+		const frame = await openNewPost( page, 'Reusable credits' );
+		await insertColophonBlock( page );
+		const button = name => page.getByRole( 'button', { name, exact: true } );
+		const title = 'Field workflow ' + Date.now();
+		await frame.getByRole( 'button', { name: 'Add a contribution' } ).click();
+		await frame.getByLabel( 'Credit label', { exact: true } ).fill( title );
+		const statements = frame.getByLabel( 'Public statement' );
+		await statements.first().fill( 'Recorded outside' );
+		await openBlockSidebar( page );
+		await openPanel( page, 'Reusable credits' );
+		await button( 'Save as new reusable credit' ).click();
+		await expect( page.getByText( 'Saved to your account.', { exact: true } ) ).toBeVisible( { timeout: 12000 } );
+		const choice = page.getByRole( 'checkbox', { name: new RegExp( title ) } );
+		await choice.check();
+		await button( 'Add selected copies' ).click();
+		await expect( statements ).toHaveCount( 2 );
+		await statements.last().fill( 'Local wording' );
+		await button( 'Refresh this copy' ).click();
+		await expect( statements.last() ).toHaveValue( 'Local wording' );
+		await button( 'Confirm: Refresh this copy' ).click();
+		await expect( statements.last() ).toHaveValue( 'Recorded outside' );
+		await statements.last().fill( 'Local wording' );
+		const url = await publishCurrentPost( page );
+		await page.goto( url );
+		const rows = page.locator( '.pcb-row--contribution' );
+		await expect( rows.first() ).toContainText( 'Recorded outside' );
+		await expect( rows.last() ).toContainText( 'Local wording' );
+		await loginAs( page, 'author_e2e', 'password' );
+		await openNewPost( page, 'Other credit library' );
+		await insertColophonBlock( page );
+		await openBlockSidebar( page );
+		await openPanel( page, 'Reusable credits' );
+		await expect( choice ).toHaveCount( 0 );
+	} );
+
 	test( 'disclosure library separates authors, selections and published copies', async ( {
 		page,
 	} ) => {

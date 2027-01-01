@@ -1,6 +1,6 @@
 import Contributions, { ExportPanel } from './contributions';
 import { ImageFields, ImageList, ImagePanel } from './image-credits';
-import Library from './library';
+import Library, { CreditLibrary } from './library';
 import {
 	InspectorControls,
 	RichText,
@@ -479,6 +479,12 @@ export default function Edit( {
 						);
 					} ) }
 				</PanelBody>
+				<CreditLibrary
+					items={ contributions }
+					onChange={ ( next ) =>
+						setAttributes( { contributions: storeCredits( next ) } )
+					}
+				/>
 				<Library
 					clientId={ clientId }
 					selected={ disclosures }

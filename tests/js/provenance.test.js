@@ -1384,3 +1384,49 @@ test( 'shared image checks follow changes without publishing private source data
 		new RegExp( imageDigest )
 	);
 } );
+
+test( 'only reusable wording travels between posts and refresh preserves local scope', async () => {
+	const { creditTemplates, copyTemplate } = await loadContributions();
+	const [ source ] = creditTemplates( [
+		{
+			id: 'workflow',
+			label: 'Translation',
+			statement: 'Checked by hand',
+			contributor: 'Jo',
+			role: 'Editor',
+			anchor: 'original',
+			site: 'a'.repeat( 64 ),
+			attachmentId: 42,
+			level: '0',
+			sourceUrl: 'https://example.org/',
+			review: { reviewer: 'Lee', date: '2026-12-31' },
+			withheld: 'Local context',
+		},
+		{ label: 'Draft' },
+	] );
+	assert.deepEqual( Object.keys( source ), [
+		'id',
+		'label',
+		'statement',
+		'contributor',
+		'role',
+	] );
+	const first = copyTemplate( source );
+	const second = copyTemplate( source );
+	assert.notEqual( first.id, second.id );
+	const local = {
+		...first,
+		targetType: 'audio',
+		statement: 'Override',
+		rangeStart: '01:00',
+		rangeEnd: '01:10',
+		level: '2',
+	};
+	const changed = { ...source, statement: 'Revised' };
+	assert.equal( second.statement, 'Checked by hand' );
+	assert.deepEqual( copyTemplate( changed, local ), {
+		...local,
+		statement: 'Revised',
+	} );
+	assert.equal( local.statement, 'Override' );
+} );
