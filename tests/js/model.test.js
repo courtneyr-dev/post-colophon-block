@@ -607,7 +607,7 @@ test( 'credit storage preserves literal entities and nested review text', async 
 	const rows = [
 		{
 			label: 'Map <draft>',
-			note: 'A & B &lt;',
+			statement: 'A & B &lt;',
 			review: { method: 'Exposure < 2s, ISO > 400' },
 		},
 	];
@@ -616,4 +616,14 @@ test( 'credit storage preserves literal entities and nested review text', async 
 	assert.doesNotMatch( JSON.stringify( stored ), /[<>]/ );
 	assert.deepEqual( readCredits( stored ), rows );
 	assert.deepEqual( storeCredits( readCredits( stored ) ), stored );
+} );
+
+test( 'credit comments omit unknown properties while keeping unfinished editor input', async () => {
+	const { storeCredits, storeImageCredits, readCredits } = await loadModel();
+	const draft = { label: 'Map <draft>', rangeStart: '01:', sourceUrl: 'https://', review: { method: 'A & B' } };
+	const [ stored ] = storeCredits( [ { ...draft, originalNames: 'private', role: { hidden: 'private' }, review: { ...draft.review, transcript: 'private' } } ] );
+	assert.deepEqual( readCredits( [ stored ] ), [ draft ] );
+	const images = storeImageCredits( [ { id: 4, note: 'A & B &lt;', originalNames: 'private', review: { reviewer: 'private' } } ] );
+	assert.equal( readCredits( images )[ 0 ].note, 'A & B &lt;' );
+	assert.doesNotMatch( JSON.stringify( [ stored, images ] ), /private/ );
 } );

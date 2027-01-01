@@ -27,6 +27,7 @@ import {
 	publishedImages,
 	readCredits,
 	storeCredits,
+	storeImageCredits,
 	VALID_HEADING_LEVELS,
 	VALID_LEVELS,
 	VALID_LICENSES,
@@ -346,7 +347,9 @@ export default function Edit( {
 					value={ imageCredits }
 					options={ levelOptions }
 					onChange={ ( next ) =>
-						setAttributes( { imageCredits: storeCredits( next ) } )
+						setAttributes( {
+							imageCredits: storeImageCredits( next ),
+						} )
 					}
 				/>
 
@@ -575,7 +578,8 @@ export default function Edit( {
 									labels={ savedLabels }
 									onChange={ ( next ) =>
 										setAttributes( {
-											imageCredits: storeCredits( next ),
+											imageCredits:
+												storeImageCredits( next ),
 										} )
 									}
 								/>
