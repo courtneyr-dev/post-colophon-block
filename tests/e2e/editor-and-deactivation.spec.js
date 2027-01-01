@@ -823,6 +823,39 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		).toHaveAttribute( 'open', '' );
 	} );
 
+	test( 'unlinked credit types download without confirming a review', async ( { page } ) => {
+		await loginAs( page );
+		const frame = await openNewPost( page, 'Unlinked credits' );
+		await insertColophonBlock( page );
+		await frame.getByRole( 'button', { name: 'Add a contribution' } ).click();
+		await frame.getByLabel( 'Credit label', { exact: true } ).fill( 'Workshop source' );
+		await frame.getByLabel( 'Public statement' ).fill( 'Used with permission.' );
+		await openBlockSidebar( page );
+		await openPanel( page, 'Workshop source' );
+		const type = page.getByLabel( 'Unlinked credit type' );
+		await expect( type ).toHaveValue( 'manual' );
+		await page.getByLabel( 'Reviewed by', { exact: true } ).fill( 'Author' );
+		await page.getByLabel( 'Review date', { exact: true } ).fill( '2026-12-31' );
+		await openPanel( page, 'Download public credits' );
+		const choice = page.getByRole( 'checkbox', { name: /Workshop source/ } );
+		for ( const value of [ 'image', 'url', 'page-slide' ] ) {
+			await type.selectOption( value );
+			await expect( page.getByRole( 'button', { name: 'Confirm human review' } ) ).toBeDisabled();
+			await expect( choice ).not.toBeChecked();
+			await choice.check();
+			for ( const format of [ 'JSON', 'CSV' ] ) {
+				const pending = page.waitForEvent( 'download' );
+				await page.getByRole( 'button', { name: 'Download ' + format } ).click();
+				const text = await require( 'node:fs/promises' ).readFile( await ( await pending ).path(), 'utf8' );
+				if ( format === 'JSON' ) {
+					expect( JSON.parse( text ).records[ 0 ].recordType ).toBe( value );
+				} else {
+					expect( text.split( '\r\n' )[ 1 ].split( ',' )[ 0 ] ).toBe( '"' + value + '"' );
+				}
+			}
+		}
+	} );
+
 	test( 'a timed contribution survives reload without changing the post level', async ( { page } ) => {
 		await loginAs( page );
 		const frame = await openNewPost( page, 'Spanish voice credit' );

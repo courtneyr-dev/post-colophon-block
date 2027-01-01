@@ -129,6 +129,11 @@ function Scope( { items, update, levels, licenses } ) {
 		const target = matches[ 0 ];
 		const linked =
 			entry.anchor || entry.attachmentId ? targetKeyFor( entry ) : '';
+		const canClassify =
+			! linked &&
+			[ '', 'manual', 'image', 'url', 'page-slide' ].includes(
+				entry.targetType
+			);
 		const foreign =
 			entry.attachmentId > 0 && ( ! site || site !== entry.site );
 		const state = evaluateReviewState( entry, targets, site );
@@ -241,6 +246,50 @@ function Scope( { items, update, levels, licenses } ) {
 						} );
 					} }
 				/>
+				{ canClassify && (
+					<SelectControl
+						label={ __(
+							'Unlinked credit type',
+							'trail-imprint-post-colophon'
+						) }
+						help={ __(
+							'Set the type in JSON and CSV downloads. This does not link or verify the credit.',
+							'trail-imprint-post-colophon'
+						) }
+						value={ entry.targetType || 'manual' }
+						options={ [
+							{
+								value: 'manual',
+								label: __(
+									'Manual description',
+									'trail-imprint-post-colophon'
+								),
+							},
+							{
+								value: 'image',
+								label: __(
+									'Image',
+									'trail-imprint-post-colophon'
+								),
+							},
+							{
+								value: 'url',
+								label: __(
+									'URL',
+									'trail-imprint-post-colophon'
+								),
+							},
+							{
+								value: 'page-slide',
+								label: __(
+									'Page or slide',
+									'trail-imprint-post-colophon'
+								),
+							},
+						] }
+						onChange={ ( targetType ) => change( { targetType } ) }
+					/>
+				) }
 				{ field(
 					'location',
 					__(
