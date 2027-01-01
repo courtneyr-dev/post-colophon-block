@@ -930,7 +930,13 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 						expect( actual[ index ].links ).toContain( item.sourceUrl );
 					}
 					const scope = formatContributionScope( published[ index ] );
-					const parts = actual[ index ].details.split( ' · ' ).map( normalize );
+					let details = normalize( actual[ index ].details );
+					if ( item.license === 'all-rights-reserved' ) {
+						const suffix = ' All rights reserved';
+						expect( details.endsWith( suffix ) ).toBe( true );
+						details = details.slice( 0, -suffix.length );
+					}
+					const parts = details.split( ' · ' ).map( normalize );
 					if ( item.review ) {
 						const { reviewer, date, environment, method, limits } = item.review;
 						for ( const value of [
