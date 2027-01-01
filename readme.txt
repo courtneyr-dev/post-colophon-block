@@ -46,6 +46,8 @@ For a single contribution, link one local item, enter **Reviewed by** and **Revi
 
 = Download selected credits =
 
+For an unlinked contribution, choose **Unlinked credit type** in the sidebar to classify it as an image, URL, or page or slide in downloads. The default is **Manual description**. Choosing a type does not link the credit or confirm a review.
+
 Open **Download public credits** in the block settings. Select the image and contribution rows you want, then choose **Download JSON** or **Download CSV**. Changing the public credit list clears your selection. Check the file before sharing it. It can include names, sources, terms and public review details.
 
 = Reuse disclosures across posts =

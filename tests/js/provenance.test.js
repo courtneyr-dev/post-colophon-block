@@ -1099,3 +1099,24 @@ test( 'code review compares Gutenberg RichText content across reloads', async ()
 	assert.equal( content( rich( 'echo 1;' ) ), content( 'echo 1;' ) );
 	assert.notEqual( content( rich( 'echo 1;' ) ), content( rich( 'echo 2;' ) ) );
 } );
+
+test( 'untyped credits use the manual download default only when unlinked', async () => {
+	const { collectExportableRecords, exportToJson, exportToCsv } =
+		await loadExport();
+	const credit = { label: 'Example', statement: 'Edited' };
+	const rows = collectExportableRecords( [], [
+		credit,
+		{ ...credit, targetType: '' },
+		{ ...credit, anchor: 'sample' },
+		{ ...credit, attachmentId: 42 },
+	] );
+	assert.deepEqual(
+		JSON.parse( exportToJson( rows ) ).records.map( ( row ) => row.recordType ),
+		[ 'manual', 'manual', 'contribution', 'contribution' ]
+	);
+	assert.deepEqual(
+		exportToCsv( rows ).trimEnd().split( '\r\n' ).slice( 1 ).map( ( row ) => row.split( ',' )[ 0 ] ),
+		[ '"manual"', '"manual"', '"contribution"', '"contribution"' ]
+	);
+	assert.equal( credit.targetType, undefined );
+} );
