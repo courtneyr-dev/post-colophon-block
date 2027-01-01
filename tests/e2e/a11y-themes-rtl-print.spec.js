@@ -363,3 +363,32 @@ test( 'note, credits and column keep the same content at phone width', async ( {
 		}, style );
 	}
 } );
+
+test( 'long credit labels fit at 320px with doubled text in both directions', async ( {
+	page,
+} ) => {
+	await page.setViewportSize( { width: 320, height: 800 } );
+	for ( const url of [
+		'/colophon-demo/',
+		'/colophon-rtl-demo/?pcb_test_rtl=1',
+	] ) {
+		await page.goto( url );
+		await page.addStyleTag( {
+			content: 'html { font-size: 32px !important; }',
+		} );
+		const row = page.locator( `${ BLOCK } .pcb-row` ).first();
+		const label = row.locator( '.pcb-term' );
+		await expect( label ).toBeVisible();
+		await label.evaluate( ( el ) => {
+			el.textContent = 'LongLabel'.repeat( 12 );
+		} );
+		await expect( row ).toHaveCSS(
+			'direction',
+			url.includes( 'rtl' ) ? 'rtl' : 'ltr'
+		);
+		const overflow = await row.evaluate(
+			( el ) => el.scrollWidth - el.clientWidth
+		);
+		expect( overflow, url ).toBeLessThanOrEqual( 1 );
+	}
+} );
