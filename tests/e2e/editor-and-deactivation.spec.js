@@ -1072,8 +1072,29 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		await expect( name ).toHaveValue( 'Map <draft>' );
 		await expect( note ).toHaveValue( 'Exposure < 2s, ISO > 400 & Jo <jo@example.com>' );
 		await expect( statement ).toHaveValue( 'Used <angle> & checked' );
+		const revisionText = 'Rechecked the code sample on a second pass.';
+		await statement.fill( revisionText );
+		await expect.poll( () => page.evaluate( () =>
+			window.wp.data.select( 'core/editor' ).getEditedPostContent()
+		) ).toContain( revisionText );
+		const history = await page.evaluate( async () => {
+			const { apiFetch, data } = window.wp;
+			const id = data.select( 'core/editor' ).getCurrentPostId();
+			await data.dispatch( 'core/editor' ).savePost();
+			const revisions = await apiFetch( {
+				path: `/wp/v2/posts/${ id }/revisions?context=edit&per_page=100&_fields=content`,
+				cache: 'no-store',
+			} );
+			return revisions.map( ( revision ) => revision.content.raw );
+		} );
+		expect( history ).toContain( saved.raw );
+		expect( history.some( ( raw ) => raw.includes( revisionText ) ) ).toBe( true );
+		for ( const raw of history ) {
+			expect( raw ).not.toMatch( /image-canary|credit-canary|privateNote/ );
+		}
 		await page.goto( url );
 		const block = page.locator( BLOCK );
+		await expect( block.locator( '.pcb-row--contribution' ) ).toContainText( revisionText );
 		await expect( block.locator( '.pcb-row--sources dd' ) ).toHaveText(
 			'Research & Data < v2 > v1'
 		);
