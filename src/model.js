@@ -605,6 +605,9 @@ export function imageEntries( value ) {
 			label: string( item.label ),
 			level: normalizeLevel( item.level ),
 			note: string( item.note ),
+			...( /^[a-f0-9]{64}$/.test( string( item.imageDigest ) )
+				? { imageDigest: item.imageDigest }
+				: {} ),
 		} ) );
 }
 

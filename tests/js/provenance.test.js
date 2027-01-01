@@ -1285,3 +1285,102 @@ test( 'rewriting contributions preserves numeric AI levels including zero', asyn
 		[ '0', '1', '2', '3', '4', '5', '6' ]
 	);
 } );
+
+test( 'shared image checks follow changes without publishing private source data', async () => {
+	const { imageReviewInputs, imageReviewKey, sha256Hex } = await loadReview();
+	const { imageEntries, publishedImages } =
+		await import( '../../src/model.js' );
+	const media = {
+		id: 12,
+		source_url: 'https://example.org/private.jpg',
+		modified_gmt: '2026-12-31',
+	};
+	const photo = {
+		name: 'core/image',
+		attributes: { id: 12, alt: 'Photo', url: media.source_url },
+	};
+	const crop = {
+		name: 'core/cover',
+		attributes: { ...photo.attributes, focalPoint: { x: 0.2, y: 0.5 } },
+	};
+	const key = ( blocks, asset = media ) =>
+		imageReviewKey(
+			12,
+			imageReviewInputs( blocks, [ 12 ] ).get( 12 ),
+			asset
+		);
+	assert.equal( imageReviewInputs( [ photo ], [] ).size, 0 );
+	assert.equal( imageReviewInputs( [ photo ], [ 13 ] ).size, 0 );
+	assert.equal(
+		imageReviewInputs( [ photo, crop ], [ 12 ] ).get( 12 ).size,
+		2
+	);
+	const { findPostImages } = await import( '../../src/model.js' );
+	const coverOnly = key( [ crop ] );
+	const featuredUses = imageReviewInputs( [ crop ], [ 12 ], 12 );
+	assert.equal( findPostImages( [ crop ], 12 ).length, 1 );
+	assert.equal( featuredUses.size, 1 );
+	assert.equal( featuredUses.get( 12 ).size, 2 );
+	assert.notEqual(
+		imageReviewKey( 12, featuredUses.get( 12 ), media ),
+		coverOnly
+	);
+	for ( const featured of [ 0, 13 ] ) {
+		const uses = imageReviewInputs( [ crop ], [ 12 ], featured );
+		assert.equal( uses.size, 1 );
+		assert.equal( imageReviewKey( 12, uses.get( 12 ), media ), coverOnly );
+	}
+	const before = key( [ photo, crop ] );
+	const withFocus = ( focalPoint ) =>
+		key( [
+			photo,
+			{ ...crop, attributes: { ...crop.attributes, focalPoint } },
+		] );
+	assert.equal( before, withFocus( { y: 0.5, x: 0.2 } ) );
+	assert.notEqual( before, withFocus( { y: 0.5, x: 0 } ) );
+	assert.equal(
+		before,
+		key( [
+			crop,
+			photo,
+			photo,
+			{ name: 'core/paragraph', attributes: { content: 'other' } },
+		] )
+	);
+	assert.notEqual(
+		before,
+		key( [ photo, crop ], { ...media, source_url: 'different' } )
+	);
+	assert.notEqual(
+		before,
+		key( [ photo, crop ], { ...media, modified_gmt: '2027-01-01' } )
+	);
+	assert.notEqual(
+		before,
+		key( [
+			photo,
+			{ ...crop, attributes: { ...crop.attributes, alt: 'Changed' } },
+		] )
+	);
+	assert.equal( key( [ photo ], { ...media, id: 11 } ), '' );
+	assert.equal( key( [ photo ], null ), '' );
+	const imageDigest = await sha256Hex( before );
+	const entries = imageEntries( [
+		{
+			id: 12,
+			label: 'Map',
+			note: 'By Jo',
+			imageDigest,
+			url: media.source_url,
+		},
+	] );
+	assert.equal( entries[ 0 ].imageDigest, imageDigest );
+	assert.doesNotMatch( JSON.stringify( entries ), /private.jpg/ );
+	assert.equal( publishedImages( entries )[ 0 ].note, 'By Jo' );
+	assert.doesNotMatch(
+		JSON.stringify(
+			( await loadExport() ).collectExportableRecords( entries, [] )
+		),
+		new RegExp( imageDigest )
+	);
+} );

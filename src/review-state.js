@@ -312,3 +312,69 @@ export function evaluateReviewState( contribution, targets, currentSite ) {
 			: '',
 	};
 }
+
+export function imageReviewInputs( blocks, creditedIds, featuredId ) {
+	const byId = new Map();
+	const wanted = new Set( creditedIds );
+	if ( ! wanted.size ) {
+		return byId;
+	}
+	function visit( list ) {
+		for ( const { name, attributes: attrs = {}, innerBlocks } of list ||
+			[] ) {
+			const media =
+				name === 'core/media-text' && attrs.mediaType === 'image';
+			if (
+				media ||
+				name === 'core/image' ||
+				( name === 'core/cover' && attrs.backgroundType !== 'video' )
+			) {
+				const id = media ? attrs.mediaId : attrs.id;
+				if (
+					wanted.has( id ) &&
+					Number.isSafeInteger( id ) &&
+					id > 0
+				) {
+					const values = byId.get( id ) || new Set();
+					const focus = attrs.focalPoint;
+					values.add(
+						JSON.stringify(
+							[
+								media ? attrs.mediaUrl : attrs.url,
+								media ? attrs.mediaAlt : attrs.alt,
+								attrs.caption,
+								focus && { x: focus.x, y: focus.y },
+								attrs.aspectRatio,
+								attrs.scale,
+							].map( ( value ) => value || '' )
+						)
+					);
+					byId.set( id, values );
+				}
+			}
+			visit( innerBlocks );
+		}
+	}
+	if (
+		Number.isSafeInteger( featuredId ) &&
+		featuredId > 0 &&
+		wanted.has( featuredId )
+	) {
+		byId.set( featuredId, new Set( [ 'featured' ] ) );
+	}
+	visit( blocks );
+	return byId;
+}
+
+export function imageReviewKey( id, values, media ) {
+	if ( ! media?.source_url || media.id !== id ) {
+		return '';
+	}
+	return JSON.stringify( [
+		id,
+		media.source_url,
+		media.modified_gmt || '',
+		media.alt_text || '',
+		Array.from( values || [] ).sort(),
+	] );
+}

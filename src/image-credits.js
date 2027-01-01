@@ -1,3 +1,4 @@
+import { imageReviewInputs, imageReviewKey, sha256Hex } from './review-state';
 import {
 	Button,
 	PanelBody,
@@ -115,6 +116,77 @@ export function ImageFields( { value, onChange, labels } ) {
 	} );
 }
 
+function ImageReview( { item, values, update } ) {
+	const media = useSelect(
+		( select ) => select( 'core' )?.getMedia?.( item.id ),
+		[ item.id ]
+	);
+	const key = imageReviewKey( item.id, values, media );
+	const [ result, setResult ] = useState( null );
+	useEffect( () => {
+		if ( ! key ) {
+			return;
+		}
+		let active = true;
+		sha256Hex( key ).then( ( digest ) => {
+			if ( active ) {
+				setResult( { key, digest } );
+			}
+		} );
+		return () => {
+			active = false;
+		};
+	}, [ key ] );
+	const digest = result?.key === key ? result.digest : '';
+	const same = digest && digest === item.imageDigest;
+	let message;
+	if ( ! digest ) {
+		message = __(
+			'Image comparison unavailable. Check the file manually.',
+			'trail-imprint-post-colophon'
+		);
+	} else if ( same ) {
+		message = __(
+			'Image details match your last check.',
+			'trail-imprint-post-colophon'
+		);
+	} else if ( item.imageDigest ) {
+		message = __(
+			'Image content or source changed. Check this credit again.',
+			'trail-imprint-post-colophon'
+		);
+	} else {
+		message = __(
+			'Check the image before recording a comparison.',
+			'trail-imprint-post-colophon'
+		);
+	}
+	return (
+		<>
+			<p role="status">{ message }</p>
+			{ values?.size > 1 && (
+				<p>
+					{ __(
+						'This image has different uses. Review each one before confirming the shared credit.',
+						'trail-imprint-post-colophon'
+					) }
+				</p>
+			) }
+			{ digest && ! same && (
+				<Button
+					variant="secondary"
+					onClick={ () => update( { imageDigest: digest } ) }
+				>
+					{ __(
+						'I checked all uses of this image',
+						'trail-imprint-post-colophon'
+					) }
+				</Button>
+			) }
+		</>
+	);
+}
+
 export function ImagePanel( { value, onChange, options } ) {
 	const entries = imageEntries( value );
 	const duplicates = duplicateImages( entries );
@@ -134,6 +206,13 @@ export function ImagePanel( { value, onChange, options } ) {
 	const images = useMemo(
 		() => findPostImages( blocks, featured ),
 		[ blocks, featured ]
+	);
+	const reviewIds = JSON.stringify(
+		entries.map( ( item ) => item.id ).filter( Boolean )
+	);
+	const reviewInputs = useMemo(
+		() => imageReviewInputs( blocks, JSON.parse( reviewIds ), featured ),
+		[ blocks, reviewIds, featured ]
 	);
 	const available = site
 		? images.filter(
@@ -195,6 +274,14 @@ export function ImagePanel( { value, onChange, options } ) {
 					'trail-imprint-post-colophon'
 				) }
 			</p>
+			{ entries.length > 0 && (
+				<p>
+					{ __(
+						'A file replaced at the same URL without a metadata change may go undetected. Reload the editor to check updated media details.',
+						'trail-imprint-post-colophon'
+					) }
+				</p>
+			) }
 			{ site === '' && (
 				<p>
 					{ __(
@@ -254,6 +341,13 @@ export function ImagePanel( { value, onChange, options } ) {
 									'trail-imprint-post-colophon'
 								) }
 							</p>
+						) }
+						{ image && (
+							<ImageReview
+								item={ item }
+								values={ reviewInputs.get( item.id ) }
+								update={ update }
+							/>
 						) }
 						{ image && item.id === featured && (
 							<p>
@@ -315,6 +409,7 @@ export function ImagePanel( { value, onChange, options } ) {
 													? {
 															...entry,
 															id: selected,
+															imageDigest: '',
 															site,
 														}
 													: entry
