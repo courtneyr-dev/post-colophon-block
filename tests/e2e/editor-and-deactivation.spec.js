@@ -856,6 +856,7 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			.waitFor( { state: 'visible', timeout: 20000 } );
 		await assertNoBlockRecoveryWarning( frame );
 
+		await statement.click();
 		await expect( name ).toHaveValue( 'Map <draft>' );
 		await expect( note ).toHaveValue( 'Exposure < 2s, ISO > 400 & Jo <jo@example.com>' );
 		await expect( statement ).toHaveValue( 'Used <angle> & checked' );
