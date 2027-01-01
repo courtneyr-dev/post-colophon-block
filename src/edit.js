@@ -1,3 +1,4 @@
+import Contributions, { ExportPanel } from './contributions';
 import { ImageFields, ImageList, ImagePanel } from './image-credits';
 import Library from './library';
 import {
@@ -263,6 +264,11 @@ export default function Edit( {
 	return (
 		<>
 			<InspectorControls>
+				<ExportPanel
+					images={ attributes.imageCredits }
+					items={ attributes.contributions }
+					labels={ savedLabels }
+				/>
 				<PanelBody
 					title={ __(
 						'AI involvement',
@@ -658,6 +664,14 @@ export default function Edit( {
 						</div>
 					) ) }
 				</dl>
+				<Contributions
+					value={ attributes.contributions }
+					levels={ levelOptions }
+					licenses={ licenseLabels }
+					onChange={ ( contributions ) =>
+						setAttributes( { contributions } )
+					}
+				/>
 				<RichText
 					tagName="p"
 					className="pcb-note pcb-editor-field"

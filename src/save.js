@@ -1,3 +1,7 @@
+import {
+	publishedContributions,
+	formatContributionScope,
+} from './contributions-model';
 import { ImageList } from './image-credits';
 import { RichText, useBlockProps } from '@wordpress/block-editor';
 import { Fragment } from '@wordpress/element';
@@ -46,12 +50,14 @@ function renderBody( safe, rows ) {
 		rows.sources ||
 		rows.license ||
 		rows.review ||
-		rows.disclosures;
+		rows.disclosures ||
+		safe.contributions.length > 0;
 	const showScaleLink =
 		safe.linkScale &&
 		( safe.textLevel !== '' ||
 			safe.mediaLevel !== '' ||
-			safe.imageCredits.some( ( item ) => item.level ) );
+			safe.imageCredits.some( ( item ) => item.level ) ||
+			safe.contributions.some( ( item ) => item.level ) );
 
 	return (
 		<>
@@ -149,6 +155,63 @@ function renderBody( safe, rows ) {
 							</dd>
 						</div>
 					) ) }
+					{ safe.contributions.map( ( item ) => {
+						const licenseInfo = getLicenseDisplay(
+							item.license,
+							item.licenseCustom,
+							labels
+						);
+						const { review } = item;
+						const details = [
+							formatContributionScope( item ),
+							item.statement,
+							item.contributor,
+							item.role,
+							formatLevelText( item.level, labels, true ),
+							item.withheld,
+							review.reviewer &&
+								labels.reviewer + ' ' + review.reviewer,
+							review.date &&
+								labels.reviewDate + ' ' + review.date,
+							review.environment,
+							review.method,
+							review.limits,
+						].filter( Boolean );
+						return (
+							<div
+								className="pcb-row pcb-row--contribution"
+								key={ item.id }
+							>
+								<dt className="pcb-term">{ item.label }</dt>
+								<dd className="pcb-desc">
+									{ details.join( ' · ' ) }
+									{ item.sourceUrl && (
+										<>
+											{ ' ' }
+											{
+												<a href={ item.sourceUrl }>
+													{ item.sourceLabel ||
+														item.sourceUrl }
+												</a>
+											}
+										</>
+									) }
+									{ licenseInfo && (
+										<>
+											{ ' ' }
+											{ licenseInfo.url ? (
+												<a href={ licenseInfo.url }>
+													{ licenseInfo.label }
+												</a>
+											) : (
+												licenseInfo.label
+											) }
+										</>
+									) }
+								</dd>
+							</div>
+						);
+					} ) }
 				</dl>
 			) }
 			{ rows.process && (
@@ -203,7 +266,8 @@ function renderHint( parts ) {
 export default function save( { attributes } ) {
 	const safe = normalizeAttributes( attributes );
 	const rows = getVisibleRows( safe );
-	if ( ! rows.any ) {
+	safe.contributions = publishedContributions( attributes.contributions );
+	if ( ! rows.any && ! safe.contributions.length ) {
 		return null;
 	}
 
