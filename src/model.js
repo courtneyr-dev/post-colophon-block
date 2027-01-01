@@ -642,3 +642,48 @@ export function linkedImage( item, images, site ) {
 	}
 	return images.find( ( image ) => image.id === item.id );
 }
+
+// WordPress filters comment attributes as HTML for Authors. Escape plain text
+// once at the storage boundary, leaving legacy and literal entity text intact.
+function mapCreditText( record, transform ) {
+	const copy = { ...record };
+	for ( const [ key, value ] of Object.entries( copy ) ) {
+		if ( typeof value === 'string' ) {
+			copy[ key ] = transform( value );
+		} else if ( key === 'review' && value && typeof value === 'object' ) {
+			copy.review = mapCreditText( value, transform );
+		}
+	}
+	return copy;
+}
+
+export function storeCredits( entries ) {
+	return entries.map( ( entry ) => ( {
+		...mapCreditText( entry, ( text ) =>
+			text
+				.replaceAll( '&', '&amp;' )
+				.replaceAll( '<', '&lt;' )
+				.replaceAll( '>', '&gt;' )
+		),
+		escapedText: true,
+	} ) );
+}
+
+export function readCredits( entries ) {
+	if ( ! Array.isArray( entries ) ) {
+		return [];
+	}
+	return entries.map( ( entry ) => {
+		if ( entry?.escapedText !== true ) {
+			return entry;
+		}
+		const copy = mapCreditText( entry, ( text ) =>
+			text
+				.replaceAll( '&lt;', '<' )
+				.replaceAll( '&gt;', '>' )
+				.replaceAll( '&amp;', '&' )
+		);
+		delete copy.escapedText;
+		return copy;
+	} );
+}

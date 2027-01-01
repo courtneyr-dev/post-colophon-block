@@ -15,6 +15,7 @@ import {
 	getVisibleRows,
 	hasVisibleText,
 	normalizeAttributes,
+	readCredits,
 } from './model';
 
 // save() reads only attributes. Every string it prints comes from the
@@ -264,9 +265,14 @@ function renderHint( parts ) {
  * @return {Object|null} Saved static HTML, or null when nothing is filled in.
  */
 export default function save( { attributes } ) {
-	const safe = normalizeAttributes( attributes );
+	const safe = normalizeAttributes( {
+		...attributes,
+		imageCredits: readCredits( attributes.imageCredits ),
+	} );
 	const rows = getVisibleRows( safe );
-	safe.contributions = publishedContributions( attributes.contributions );
+	safe.contributions = publishedContributions(
+		readCredits( attributes.contributions )
+	);
 	if ( ! rows.any && ! safe.contributions.length ) {
 		return null;
 	}

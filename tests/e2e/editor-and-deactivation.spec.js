@@ -836,6 +836,18 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			'Share with <b>credit</b> & a link'
 		);
 
+		await openBlockSidebar( page );
+		await openPanel( page, 'Image disclosures' );
+		await page.getByRole( 'button', { name: 'Add image manually' } ).click();
+		const name = frame.getByLabel( 'Public image name' );
+		const note = frame.getByLabel( 'How you made this image, tools and credits' );
+		await name.fill( 'Map <draft>' );
+		await note.fill( 'Exposure < 2s, ISO > 400 & Jo <jo@example.com>' );
+		await frame.getByRole( 'button', { name: 'Add a contribution' } ).click();
+		await frame.getByLabel( 'Credit label', { exact: true } ).fill( 'Code <sample>' );
+		const statement = frame.getByLabel( 'Public statement' );
+		await statement.fill( 'Used <angle> & checked' );
+
 		const url = await publishCurrentPost( page );
 		await page.reload();
 		await waitForEditorReady( page );
@@ -844,6 +856,9 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 			.waitFor( { state: 'visible', timeout: 20000 } );
 		await assertNoBlockRecoveryWarning( frame );
 
+		await expect( name ).toHaveValue( 'Map <draft>' );
+		await expect( note ).toHaveValue( 'Exposure < 2s, ISO > 400 & Jo <jo@example.com>' );
+		await expect( statement ).toHaveValue( 'Used <angle> & checked' );
 		await page.goto( url );
 		const block = page.locator( BLOCK );
 		await expect( block.locator( '.pcb-row--sources dd' ) ).toHaveText(
