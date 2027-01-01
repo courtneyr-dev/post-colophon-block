@@ -1190,3 +1190,50 @@ test( 'image anchors count for ambiguity but cannot replace a reviewed passage',
 	assert.equal( await status( [ code, image ] ), 'ambiguous' );
 	assert.equal( await status( [ image ] ), 'missing' );
 } );
+
+test( 'field recording and composition keep separate roles after a credit edit', async () => {
+	const { readCredits, storeCredits } = await import( '../../src/model.js' );
+	const { beginExportSession } = await loadExport();
+	const credits = [
+		{
+			id: 'birds',
+			targetType: 'audio',
+			label: 'Birdsong',
+			contributor: 'Jo',
+			role: 'Field recording',
+			statement: 'Jo recorded the birds.',
+		},
+		{
+			id: 'music',
+			targetType: 'audio',
+			label: 'Theme',
+			contributor: 'Sam',
+			role: 'Composer',
+			statement: 'Sam composed the theme.',
+		},
+	];
+	const saved = readCredits( storeCredits( credits ) );
+	const session = beginExportSession( [], saved );
+	for ( const [ index, expected ] of credits.entries() ) {
+		const selected = session.select( [], saved, [ index ] );
+		assert.equal( selected.length, 1 );
+		const { contributor, role, statement } = selected[ 0 ];
+		assert.equal( contributor, expected.contributor );
+		assert.equal( role, expected.role );
+		assert.equal( statement, expected.statement );
+	}
+	const revised = readCredits(
+		storeCredits( [
+			saved[ 0 ],
+			{ ...saved[ 1 ], statement: 'Sam revised the theme.' },
+		] )
+	);
+	assert.throws(
+		() => session.select( [], revised, [ 0 ] ),
+		/Review changed credits/
+	);
+	assert.deepEqual(
+		beginExportSession( [], revised ).select( [], revised, [ 0 ] ),
+		session.select( [], saved, [ 0 ] )
+	);
+} );
