@@ -319,18 +319,32 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 				await page.getByRole( 'button', confirm ).click();
 				await expect( page.getByText( 'Image details match your last check.' ) ).toBeVisible();
 				await publishCurrentPost( page );
-				const raw = await page.evaluate( async () => {
-					const { apiFetch, data } = window.wp;
+				const readCredit = ( editor ) => editor.evaluate( async () => {
+					const { apiFetch, data, blocks } = window.wp;
 					const id = data.select( 'core/editor' ).getCurrentPostId();
 					const post = await apiFetch( { path: '/wp/v2/posts/' + id + '?context=edit' } );
-					return post.content.raw;
+					const block = blocks.parse( post.content.raw ).find( ( b ) => b.name === 'post-colophon-block/colophon' );
+					return { raw: post.content.raw, credit: block.attributes.imageCredits[ 0 ] };
 				} );
+				const { raw, credit } = await readCredit( page );
+				expect( credit.id ).toBe( source.id );
+				expect( credit.site ).toMatch( /^[a-f0-9]{64}$/ );
+				expect( credit.imageDigest ).toMatch( /^[a-f0-9]{64}$/ );
 				await destination.evaluate( ( content ) => {
 					const { data, blocks } = window.wp;
 					const credit = blocks.parse( content ).find( ( block ) => block.name === 'post-colophon-block/colophon' );
 					data.dispatch( 'core/block-editor' ).insertBlock( credit );
 				}, raw );
 				const name = target.frame.getByLabel( 'Public image name' );
+				await expect( name ).toHaveValue( 'Original cover' );
+				const draftId = await destination.evaluate( async () => {
+					const { dispatch, select } = window.wp.data;
+					await dispatch( 'core/editor' ).savePost();
+					return select( 'core/editor' ).getCurrentPostId();
+				} );
+				await destination.goto( '/wp-admin/post.php?post=' + draftId + '&action=edit' );
+				await waitForEditorReady( destination );
+				await assertNoBlockRecoveryWarning( target.frame );
 				await expect( name ).toHaveValue( 'Original cover' );
 				await name.click();
 				await openBlockSidebar( destination );
@@ -343,6 +357,11 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 				await destination.getByRole( 'button', confirm ).click();
 				await expect( destination.getByText( 'Image details match your last check.' ) ).toBeVisible();
 				const url = await publishCurrentPost( destination );
+				const local = await readCredit( destination );
+				expect( local.credit.site ).toMatch( /^[a-f0-9]{64}$/ );
+				expect( local.credit.site ).not.toBe( credit.site );
+				expect( local.credit.imageDigest ).toMatch( /^[a-f0-9]{64}$/ );
+				expect( local.credit.imageDigest ).not.toBe( credit.imageDigest );
 				await destination.goto( url );
 				const row = destination.locator( BLOCK + ' .pcb-image-credits li' );
 				await expect( row ).toContainText( 'Original cover' );
