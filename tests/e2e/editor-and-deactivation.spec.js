@@ -888,7 +888,7 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 				await expect( rows ).toHaveCount( 36 );
 				const actual = await rows.evaluateAll( ( nodes ) => nodes.map( ( row ) => ( {
 					label: row.querySelector( 'dt' ).textContent,
-					details: row.querySelector( 'dd' ).textContent,
+					details: row.querySelector( 'dd' ).firstChild.textContent,
 					links: Array.from( row.querySelectorAll( 'a' ), ( a ) => a.getAttribute( 'href' ) ),
 				} ) ) );
 				const normalize = ( value ) => value.replace( /[‘’]/g, "'" ).replace( /[“”]/g, '"' ).replace( /\s+/g, ' ' ).trim();
@@ -898,6 +898,17 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 						expect( actual[ index ].links ).toContain( item.sourceUrl );
 					}
 					const scope = formatContributionScope( published[ index ] );
+					if ( item.review ) {
+						const { reviewer, date, environment, method, limits } = item.review;
+						const parts = actual[ index ].details.split( ' · ' ).map( normalize );
+						for ( const value of [
+							reviewer && 'Reviewed by ' + reviewer,
+							date && 'Review date ' + date,
+							environment, method, limits,
+						].filter( Boolean ) ) {
+							expect( parts ).toContain( normalize( value ) );
+						}
+					}
 					for ( const field of [ scope, item.statement, item.withheld, item.contributor, item.role ] ) {
 						if ( field ) {
 							expect( normalize( actual[ index ].details ) ).toContain( normalize( field ) );
