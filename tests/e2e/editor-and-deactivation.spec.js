@@ -344,9 +344,11 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 				} );
 				await destination.goto( '/wp-admin/post.php?post=' + draftId + '&action=edit' );
 				await waitForEditorReady( destination );
+				const preview = target.frame.locator( BLOCK + ' .pcb-image-credits li' );
+				await expect( preview ).toContainText( 'Original cover' );
 				await assertNoBlockRecoveryWarning( target.frame );
+				await preview.click();
 				await expect( name ).toHaveValue( 'Original cover' );
-				await name.click();
 				await openBlockSidebar( destination );
 				await openPanel( destination, 'Image disclosures' );
 				await expect( destination.getByText( /belongs to another site/ ) ).toBeVisible();
