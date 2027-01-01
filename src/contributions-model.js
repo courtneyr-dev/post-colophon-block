@@ -655,37 +655,3 @@ export function findPostTargets( blocks, featuredId ) {
 	visit( blocks );
 	return targets;
 }
-
-/**
- * Computes a deterministic short version signature for a library template
- * so the editor can distinguish untouched copies from locally overridden copies.
- *
- * @param {Object} item Library disclosure or workflow template.
- * @return {string} Deterministic hex signature.
- */
-export function librarySignature( item ) {
-	const text = JSON.stringify( {
-		category: item.category || 'relationship',
-		title: ( item.title || '' ).trim(),
-		text: ( item.text || '' ).trim(),
-		type: ( item.type || '' ).trim(),
-		organization: ( item.organization || '' ).trim(),
-		role: ( item.role || '' ).trim(),
-		status: ( item.status || '' ).trim(),
-		start: ( item.start || '' ).trim(),
-		end: ( item.end || '' ).trim(),
-		contributor: ( item.contributor || '' ).trim(),
-		license: ( item.license || '' ).trim(),
-		licenseCustom: ( item.licenseCustom || '' ).trim(),
-		withheld: ( item.withheld || '' ).trim(),
-		environment: ( item.environment || '' ).trim(),
-		method: ( item.method || '' ).trim(),
-		limits: ( item.limits || '' ).trim(),
-	} );
-	let hash = 2166136261;
-	for ( let i = 0; i < text.length; i++ ) {
-		hash ^= text.charCodeAt( i );
-		hash = Math.imul( hash, 16777619 );
-	}
-	return ( hash >>> 0 ).toString( 16 ).padStart( 8, '0' );
-}

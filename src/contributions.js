@@ -1,9 +1,11 @@
+import { beginExportSession, exportToCsv, exportToJson } from './export';
 import {
 	InspectorControls,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import {
 	Button,
+	CheckboxControl,
 	PanelBody,
 	TextControl,
 	TextareaControl,
@@ -54,13 +56,14 @@ function Scope( { items, update, levels, licenses } ) {
 				} ) )
 			),
 		] ).then( ( [ site, results ] ) => {
-			if ( active )
+			if ( active ) {
 				setLive( {
 					key,
 					siteUrl,
 					site: siteUrl ? site : '',
 					targets: results,
 				} );
+			}
 		} );
 		return () => {
 			active = false;
@@ -172,8 +175,8 @@ function Scope( { items, update, levels, licenses } ) {
 				initialOpen={ false }
 				title={
 					item.label ||
-					/* translators: %d: Position in the list of credits. */
 					sprintf(
+						/* translators: %d: Position in the list of credits. */
 						__( 'Credit %d', 'trail-imprint-post-colophon' ),
 						index + 1
 					)
@@ -403,16 +406,11 @@ export default function Contributions( { value, onChange, levels, licenses } ) {
 			{ items.map( ( item, index ) => (
 				<fieldset key={ item.id }>
 					<legend>
-						{
+						{ sprintf(
 							/* translators: %d: Position in the list of credits. */
-							sprintf(
-								__(
-									'Credit %d',
-									'trail-imprint-post-colophon'
-								),
-								index + 1
-							)
-						}
+							__( 'Credit %d', 'trail-imprint-post-colophon' ),
+							index + 1
+						) }
 					</legend>
 					<TextControl
 						label={ __(
@@ -475,5 +473,99 @@ export default function Contributions( { value, onChange, levels, licenses } ) {
 				{ __( 'Add a contribution', 'trail-imprint-post-colophon' ) }
 			</Button>
 		</>
+	);
+}
+
+function DownloadChoices( { session, images, items } ) {
+	const [ selected, setSelected ] = useState( [] );
+	function download( format ) {
+		const rows = session.select( images, items, selected );
+		const json = format === 'json';
+		const blob = new Blob(
+			[ json ? exportToJson( rows ) : exportToCsv( rows ) ],
+			{
+				type: json
+					? 'application/json;charset=utf-8'
+					: 'text/csv;charset=utf-8',
+			}
+		);
+		const url = URL.createObjectURL( blob );
+		const link = document.createElement( 'a' );
+		link.href = url;
+		link.download = 'trail-imprint.' + format;
+		document.body.appendChild( link );
+		link.click();
+		link.remove();
+		window.setTimeout( () => URL.revokeObjectURL( url ), 1000 );
+	}
+	return (
+		<>
+			<p>
+				{ __(
+					'Select public credits to download, including attribution, sources, terms and review details. Editing a public credit clears the selection.',
+					'trail-imprint-post-colophon'
+				) }
+			</p>
+			{ session.choices.map( ( row, index ) => (
+				<CheckboxControl
+					key={ index }
+					label={ [
+						index + 1,
+						row.label,
+						row.scope,
+						row.statement,
+						row.contributor,
+						row.ailText,
+					]
+						.filter( Boolean )
+						.join( ' · ' ) }
+					checked={ selected.includes( index ) }
+					onChange={ ( checked ) =>
+						setSelected(
+							checked
+								? [ ...selected, index ]
+								: selected.filter( ( i ) => i !== index )
+						)
+					}
+				/>
+			) ) }
+			<Button
+				variant="secondary"
+				disabled={ ! selected.length }
+				onClick={ () => download( 'json' ) }
+			>
+				{ __( 'Download JSON', 'trail-imprint-post-colophon' ) }
+			</Button>
+			<Button
+				variant="secondary"
+				disabled={ ! selected.length }
+				onClick={ () => download( 'csv' ) }
+			>
+				{ __( 'Download CSV', 'trail-imprint-post-colophon' ) }
+			</Button>
+		</>
+	);
+}
+
+export function ExportPanel( { images, items, labels } ) {
+	const session = beginExportSession( images, items, labels );
+	if ( ! session.choices.length ) {
+		return null;
+	}
+	return (
+		<PanelBody
+			title={ __(
+				'Download public credits',
+				'trail-imprint-post-colophon'
+			) }
+			initialOpen={ false }
+		>
+			<DownloadChoices
+				key={ session.snapshot }
+				session={ session }
+				images={ images }
+				items={ items }
+			/>
+		</PanelBody>
 	);
 }

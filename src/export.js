@@ -5,7 +5,6 @@
  */
 
 import {
-	IPTC_DIGITAL_SOURCE_TYPES,
 	formatContributionScope,
 	publishedContributions,
 } from './contributions-model.js';
@@ -29,7 +28,6 @@ export const EXPORT_COLUMNS = Object.freeze( [
 	'sourceLabel',
 	'sourceUrl',
 	'license',
-	'digitalSourceTypeUri',
 	'reviewer',
 	'reviewDate',
 	'reviewEnvironment',
@@ -67,7 +65,6 @@ export function collectExportableRecords(
 				sourceLabel: '',
 				sourceUrl: '',
 				license: '',
-				digitalSourceTypeUri: '',
 				reviewer: '',
 				reviewDate: '',
 				reviewEnvironment: '',
@@ -83,9 +80,6 @@ export function collectExportableRecords(
 			item.licenseCustom,
 			labels
 		);
-		const iptc = item.digitalSourceType
-			? IPTC_DIGITAL_SOURCE_TYPES[ item.digitalSourceType ]
-			: null;
 		rows.push(
 			Object.freeze( {
 				recordType: item.targetType || 'contribution',
@@ -97,10 +91,9 @@ export function collectExportableRecords(
 				ailText: formatLevelText( item.level, labels, true ),
 				statement: item.statement,
 				withheld: item.withheld,
-				sourceLabel: item.sourceLabel,
+				sourceLabel: item.sourceUrl ? item.sourceLabel : '',
 				sourceUrl: item.sourceUrl,
 				license: license ? license.label : '',
-				digitalSourceTypeUri: iptc ? iptc.uri : '',
 				reviewer: item.review.reviewer,
 				reviewDate: item.review.date,
 				reviewEnvironment: item.review.environment,
@@ -120,7 +113,7 @@ export function collectExportableRecords(
  * @param {Array<Object>} imageCredits  Current image credits.
  * @param {Array<Object>} contributions Current contributions.
  * @param {Object}        labels        Labels map.
- * @return {{ choices: ReadonlyArray<Object>, snapshot: string, select: function }} Session object.
+ * @return {{ choices: ReadonlyArray<Object>, snapshot: string, select: Function }} Session object.
  */
 export function beginExportSession(
 	imageCredits,
@@ -191,7 +184,7 @@ export function exportToCsv( rows ) {
 /**
  * Serializes selected public records to JSON without CSV formula escaping.
  *
- * @param {Array<Object>} rows    Selected public export records.
+ * @param {Array<Object>} rows Selected public export records.
  * @return {string} Formatted JSON string.
  */
 export function exportToJson( rows ) {

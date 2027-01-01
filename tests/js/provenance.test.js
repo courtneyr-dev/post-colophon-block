@@ -454,6 +454,7 @@ test( 'export enforces snapshot stability, formula neutralization, multilingual 
 	const contributions = [
 		{
 			id: 'c1',
+			digitalSourceType: 'digitalCapture',
 			targetType: 'data',
 			label: '=SUM(A1:A2)',
 			statement: '+cmd|calc',
@@ -523,6 +524,13 @@ test( 'export enforces snapshot stability, formula neutralization, multilingual 
 	assert.match( csv, /"'\+cmd\|calc"/ );
 	// JSON preserves unescaped original text.
 	const parsedJson = JSON.parse( json );
+	assert.equal( 'schemaImageObjects' in parsedJson, false );
+	assert.equal( 'digitalSourceTypeUri' in parsedJson.records[ 1 ], false );
+	assert.doesNotMatch( csv, /digitalSourceTypeUri|digitalCapture/ );
+	assert.doesNotMatch(
+		exportToJson( session.select( imageCredits, contributions, [ 0 ] ) ),
+		/Ana|SUM/
+	);
 	assert.equal( parsedJson.records[ 1 ].label, '=SUM(A1:A2)' );
 	// Neither CSV nor JSON leaks site key, digests, attachment IDs, or client IDs.
 	for ( const secret of [

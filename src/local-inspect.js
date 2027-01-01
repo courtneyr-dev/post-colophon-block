@@ -293,10 +293,6 @@ export async function inspectLocalImage( url, options = {} ) {
 	const fetchImpl =
 		options.fetchImpl ??
 		( typeof globalThis !== 'undefined' ? globalThis.fetch : undefined );
-	const maxBytes = Math.min(
-		options.maxBytes || MAX_INSPECT_BYTES,
-		MAX_INSPECT_BYTES
-	);
 	const filenameHints = inspectFilenameHints( url );
 
 	if ( ! isSameOriginUrl( url, pageOrigin ) ) {
@@ -328,7 +324,12 @@ export async function inspectLocalImage( url, options = {} ) {
 	}
 
 	try {
+		const maxBytes = Math.min(
+			options.maxBytes || MAX_INSPECT_BYTES,
+			MAX_INSPECT_BYTES
+		);
 		const response = await fetchImpl( url, {
+			redirect: 'error',
 			credentials: 'same-origin',
 			headers: { Range: `bytes=0-${ maxBytes - 1 }` },
 		} );

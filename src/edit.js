@@ -1,4 +1,4 @@
-import Contributions from './contributions';
+import Contributions, { ExportPanel } from './contributions';
 import { ImageFields, ImageList, ImagePanel } from './image-credits';
 import Library from './library';
 import {
@@ -264,6 +264,11 @@ export default function Edit( {
 	return (
 		<>
 			<InspectorControls>
+				<ExportPanel
+					images={ attributes.imageCredits }
+					items={ attributes.contributions }
+					labels={ savedLabels }
+				/>
 				<PanelBody
 					title={ __(
 						'AI involvement',
