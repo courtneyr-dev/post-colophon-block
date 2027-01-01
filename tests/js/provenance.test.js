@@ -1085,3 +1085,17 @@ test( 'only reusable wording travels between posts and refresh preserves local s
 	} );
 	assert.equal( local.statement, 'Override' );
 } );
+
+test( 'code review compares Gutenberg RichText content across reloads', async () => {
+	const { findPostTargets } = await loadContributions();
+	const content = ( value ) =>
+		findPostTargets( [
+			{
+				name: 'core/code',
+				attributes: { anchor: 'sample', content: value },
+			},
+		] )[ 0 ].content;
+	const rich = ( text ) => ( { text, toString: () => text } );
+	assert.equal( content( rich( 'echo 1;' ) ), content( 'echo 1;' ) );
+	assert.notEqual( content( rich( 'echo 1;' ) ), content( rich( 'echo 2;' ) ) );
+} );
