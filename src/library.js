@@ -117,11 +117,11 @@ function useAccountLibrary( key, normalize ) {
 		set( scope, key, next );
 		verify( next );
 	};
-	return { entries, update, status, failed };
+	return { entries, update, status, failed, announce };
 }
 
 export default function Library( { selected, onChange, clientId } ) {
-	const { entries, update, status, failed } = useAccountLibrary(
+	const { entries, update, status, failed, announce } = useAccountLibrary(
 		'library',
 		normalizeDisclosures
 	);
