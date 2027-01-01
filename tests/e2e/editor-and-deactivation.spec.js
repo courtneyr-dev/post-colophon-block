@@ -1671,3 +1671,43 @@ if ( process.env.PCB_BASELINE && process.env.ISOLATED_PLAYGROUND_BROWSER === 'ch
 		}
 	} );
 }
+
+test( 'editing saved code flags its confirmed review after reload', async ( { page, browserName } ) => {
+	test.skip( ! process.env.ISOLATED_PLAYGROUND_BROWSER && browserName !== 'chromium', "Requires isolated Playground" );
+	await loginAs( page );
+	const frame = await openNewPost( page, 'Code review freshness' );
+	await page.evaluate( () => {
+		const { blocks, data } = window.wp;
+		const code = blocks.createBlock( 'core/code', { anchor: 'sample', content: 'echo 1;' } );
+		const credit = blocks.createBlock( 'post-colophon-block/colophon', {
+			contributions: [ {
+				id: 'code', label: 'Sample code', statement: 'Checked on WordPress 7.2.',
+				targetType: 'code', anchor: 'sample', blockType: 'core/code',
+				review: { reviewer: 'Author', date: '2026-12-31' },
+			} ],
+		} );
+		const editor = data.dispatch( 'core/block-editor' );
+		editor.resetBlocks( [ code, credit ] );
+		editor.selectBlock( credit.clientId );
+	} );
+	const showReview = async () => {
+		await frame.locator( BLOCK ).click();
+		await openBlockSidebar( page );
+		await openPanel( page, 'Sample code' );
+	};
+	await showReview();
+	await page.getByRole( 'button', { name: 'Confirm human review' } ).click();
+	const matches = page.getByText( 'The linked block matches the recorded review.' );
+	await expect( matches ).toBeVisible();
+	await publishCurrentPost( page );
+	await page.reload();
+	await waitForEditorReady( page );
+	await showReview();
+	await expect( matches ).toBeVisible();
+	await frame.locator( '[data-type="core/code"] code' ).fill( 'echo 2;' );
+	await page.evaluate( () => window.wp.data.dispatch( 'core/editor' ).savePost() );
+	await page.reload();
+	await waitForEditorReady( page );
+	await showReview();
+	await expect( page.getByText( 'The credited content changed. Review it again.' ) ).toBeVisible();
+} );

@@ -517,9 +517,19 @@ export function findPostTargets( blocks, featuredId ) {
 			] );
 	}
 
+	function blockText( value ) {
+		// Gutenberg returns RichTextData after parsing saved content.
+		return typeof value?.text === 'string' &&
+			typeof value.toString === 'function' &&
+			value.toString !== Object.prototype.toString
+			? String( value )
+			: asString( value );
+	}
+
 	function extractText( a ) {
 		return [ a.content, a.value, a.citation, a.caption, a.alt, a.mediaAlt ]
-			.filter( ( v ) => typeof v === 'string' && v.trim() !== '' )
+			.map( blockText )
+			.filter( ( v ) => v.trim() !== '' )
 			.join( '\n' )
 			.trim();
 	}
@@ -547,7 +557,7 @@ export function findPostTargets( blocks, featuredId ) {
 						content: [
 							id,
 							asString( a.alt ).trim(),
-							asString( a.caption ).trim(),
+							blockText( a.caption ).trim(),
 						].join( '|' ),
 						source: [ id, asString( a.url ).trim() ].join( '|' ),
 						clientId: cid,
@@ -587,12 +597,12 @@ export function findPostTargets( blocks, featuredId ) {
 					blockType: name,
 					attachmentId: id,
 					anchor,
-					label: asString( a.caption ).trim() || anchor,
+					label: blockText( a.caption ).trim() || anchor,
 					url: asString( a.src ).trim(),
 					content: [
 						id,
 						asString( a.src ).trim(),
-						asString( a.caption ).trim(),
+						blockText( a.caption ).trim(),
 					].join( '|' ),
 					source: [ id, asString( a.src ).trim() ].join( '|' ),
 					clientId: cid,
@@ -612,12 +622,12 @@ export function findPostTargets( blocks, featuredId ) {
 					blockType: name,
 					attachmentId: id,
 					anchor,
-					label: asString( a.caption ).trim() || anchor,
+					label: blockText( a.caption ).trim() || anchor,
 					url: src,
 					content: [
 						id,
 						src,
-						asString( a.caption ).trim(),
+						blockText( a.caption ).trim(),
 						tracks,
 					].join( '|' ),
 					source: [ id, src ].join( '|' ),
@@ -625,7 +635,7 @@ export function findPostTargets( blocks, featuredId ) {
 					verifiable: Boolean( id || anchor ),
 				} );
 			} else if ( name === 'core/code' || name === 'core/preformatted' ) {
-				const text = asString( a.content );
+				const text = blockText( a.content );
 				targets.push( {
 					targetType: 'code',
 					blockType: name,
