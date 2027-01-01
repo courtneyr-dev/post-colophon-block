@@ -158,7 +158,7 @@ function Scope( { items, update, levels, licenses } ) {
 				'trail-imprint-post-colophon'
 			),
 			reviewed: __(
-				'The linked content and source match the recorded review.',
+				'The linked block matches the recorded review.',
 				'trail-imprint-post-colophon'
 			),
 		};
@@ -351,11 +351,22 @@ function Scope( { items, update, levels, licenses } ) {
 				) }
 				<p role="status">
 					{ ready && messages[ state.status ] }{ ' ' }
-					{ entry.attachmentId > 0 &&
+					{ ( entry.attachmentId > 0 ||
+						entry.targetType === 'audio' ||
+						entry.targetType === 'video' ) &&
 						__(
 							'Replacing a file at the same URL can go undetected.',
 							'trail-imprint-post-colophon'
 						) }
+					{ entry.sourceUrl && (
+						<>
+							{ ' ' }
+							{ __(
+								'Check the source link manually. Its contents can change without a new URL.',
+								'trail-imprint-post-colophon'
+							) }
+						</>
+					) }
 				</p>
 				<Button
 					variant="secondary"
