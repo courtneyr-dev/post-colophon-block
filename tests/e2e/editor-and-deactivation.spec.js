@@ -1072,7 +1072,10 @@ test.describe( 'Editor round trip, collapsible output, defaults, and deactivatio
 		await expect( statements.last() ).toHaveValue( 'Local wording' );
 		await button( 'Confirm: Refresh this copy' ).click();
 		await expect( statements.last() ).toHaveValue( 'Recorded outside' );
-		await statements.last().fill( 'Local wording' );
+		await page.evaluate( () => window.wp.data.dispatch( 'core/editor' ).undo() );
+		await expect( statements ).toHaveCount( 2 );
+		await expect( statements.first() ).toHaveValue( 'Recorded outside' );
+		await expect( statements.last() ).toHaveValue( 'Local wording' );
 		const url = await publishCurrentPost( page );
 		await page.goto( url );
 		const rows = page.locator( '.pcb-row--contribution' );
