@@ -327,6 +327,17 @@ export function hasReviewDetails( review ) {
 }
 
 /**
+ * Keep imported anchor IDs exact for matching without changing saved markup.
+ *
+ * @param {Object} item Stored contribution.
+ * @return {Object} Editor review entry.
+ */
+export function reviewEntry( item ) {
+	const [ entry ] = contributionEntries( [ item ] );
+	return { ...entry, anchor: asString( item.anchor ) };
+}
+
+/**
  * Normalizes all editable contribution records while stripping unknown fields.
  * Never retains editor client IDs or unallowlisted private keys.
  *

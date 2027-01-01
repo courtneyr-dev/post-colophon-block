@@ -315,7 +315,17 @@ test( 'review freshness separates unrelated edits, changed source, missing, dupl
 		'reviewed'
 	);
 
+	const { reviewEntry, publishedContributions } = await loadContributions();
 	for ( const anchor of [ 'sample-.a', 'sample-aé', '#sample-a' ] ) {
+		const imported = { ...codeItem, anchor };
+		assert.equal(
+			evaluateReviewState( reviewEntry( imported ), targets, siteA ).status,
+			'missing'
+		);
+		assert.equal(
+			publishedContributions( [ imported ] )[ 0 ].anchor,
+			'sample-a'
+		);
 		const renamed = await enrichTargets(
 			findPostTargets( [
 				{
