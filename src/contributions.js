@@ -20,6 +20,7 @@ import {
 	normalizeTimeRange,
 	normalizeSafeUrl,
 	contributionEntries,
+	reviewEntry,
 	isPublishableContribution,
 } from './contributions-model';
 import {
@@ -76,7 +77,7 @@ function Scope( { items, update, levels, licenses } ) {
 		).values()
 	);
 	return items.map( ( item, index ) => {
-		const [ entry ] = contributionEntries( [ item ] );
+		const entry = reviewEntry( item );
 		const change = ( patch ) => {
 			if (
 				! patch.review &&

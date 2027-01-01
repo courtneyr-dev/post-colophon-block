@@ -315,6 +315,39 @@ test( 'review freshness separates unrelated edits, changed source, missing, dupl
 		'reviewed'
 	);
 
+	const { reviewEntry, publishedContributions } = await loadContributions();
+	for ( const anchor of [ 'sample-.a', 'sample-aé', '#sample-a' ] ) {
+		const imported = { ...codeItem, anchor };
+		assert.equal(
+			evaluateReviewState( reviewEntry( imported ), targets, siteA ).status,
+			'missing'
+		);
+		assert.equal(
+			publishedContributions( [ imported ] )[ 0 ].anchor,
+			'sample-a'
+		);
+		const renamed = await enrichTargets(
+			findPostTargets( [
+				{
+					...blocks[ 0 ],
+					attributes: { ...blocks[ 0 ].attributes, anchor },
+				},
+			] )
+		);
+		assert.equal(
+			evaluateReviewState( codeItem, renamed, siteA ).status,
+			'missing',
+			anchor
+		);
+	}
+	const longId = 'a'.repeat( 81 );
+	assert.equal(
+		findPostTargets( [
+			{ name: 'core/heading', attributes: { anchor: longId } },
+		] ).length,
+		0
+	);
+
 	// 2. Duplicate anchor triggers ambiguous.
 	const duplicated = await enrichTargets(
 		findPostTargets(

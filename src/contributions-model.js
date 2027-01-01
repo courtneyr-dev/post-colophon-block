@@ -327,6 +327,17 @@ export function hasReviewDetails( review ) {
 }
 
 /**
+ * Keep imported anchor IDs exact for matching without changing saved markup.
+ *
+ * @param {Object} item Stored contribution.
+ * @return {Object} Editor review entry.
+ */
+export function reviewEntry( item ) {
+	const [ entry ] = contributionEntries( [ item ] );
+	return { ...entry, anchor: asString( item.anchor ) };
+}
+
+/**
  * Normalizes all editable contribution records while stripping unknown fields.
  * Never retains editor client IDs or unallowlisted private keys.
  *
@@ -516,7 +527,8 @@ export function findPostTargets( blocks, featuredId ) {
 	function visit( list ) {
 		for ( const block of list || [] ) {
 			const { name, attributes: a = {}, innerBlocks, clientId } = block;
-			const anchor = normalizeAnchor( a.anchor );
+			const normalized = normalizeAnchor( a.anchor );
+			const anchor = normalized === a.anchor ? normalized : '';
 			const cid = typeof clientId === 'string' ? clientId : '';
 
 			if (
