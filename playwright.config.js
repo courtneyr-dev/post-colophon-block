@@ -5,7 +5,10 @@ const ROOT_DIR = __dirname;
 const PORT = process.env.PCB_PLAYGROUND_PORT || '9402';
 const BASE_URL = `http://127.0.0.1:${ PORT }`;
 
+const copyPort = process.env.ISOLATED_PLAYGROUND_BROWSER ? Number( PORT ) + 10 : undefined;
+
 module.exports = defineConfig( {
+	metadata: { copyPort },
 	testDir: './tests/e2e',
 	timeout: 60 * 1000,
 	expect: {
@@ -38,16 +41,16 @@ module.exports = defineConfig( {
 			use: { ...devices[ 'Desktop Safari' ] },
 		},
 	],
-	webServer: {
+	webServer: [ PORT, copyPort ].filter( Boolean ).map( ( port ) => ( {
 		command: [
 			'npx wp-playground-cli server',
-			`--port=${ PORT }`,
+			`--port=${ port }`,
 			`--mount-before-install="${ ROOT_DIR }:/wordpress/wp-content/plugins/trail-imprint-post-colophon"`,
 			`--mount-before-install="${ path.join( ROOT_DIR, 'tests/e2e/fixtures/mu-plugins' ) }:/wordpress/wp-content/mu-plugins"`,
 			'--blueprint=./tests/e2e/fixtures/e2e-blueprint.json',
 		].join( ' ' ),
-		url: `${ BASE_URL }/colophon-demo/`,
-		reuseExistingServer: ! process.env.CI,
+		url: `http://127.0.0.1:${ port }/colophon-demo/`,
+		reuseExistingServer: ! process.env.CI && ! copyPort,
 		timeout: 120 * 1000,
-	},
+	} ) ),
 } );
